@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Award, ExternalLink, Eye, FileCheck2 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
+import { resolveAssetUrl } from '../lib/api.js';
 import MediaPreviewModal from './MediaPreviewModal.jsx';
 
 export default function CertificationsSection() {
@@ -92,8 +93,9 @@ export default function CertificationsSection() {
                       style={{ borderColor: 'var(--border-subtle)' }}
                     >
                       <img
-                        src={cert.fileUrl}
+                        src={resolveAssetUrl(cert.fileUrl)}
                         alt={cert.title}
+                        loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                       />
                     </button>

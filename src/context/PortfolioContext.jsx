@@ -1,18 +1,23 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { DEFAULT_PORTFOLIO, THEME_PRESETS } from '../../shared/defaultPortfolio.js';
 import {
-  clearLocalPortfolio,
+  createResourceItem,
+  deleteResourceItem,
   fetchPortfolio,
+  reorderProjectsRemote,
   resetPortfolioRemote,
-  saveLocalPortfolio,
   savePortfolioRemote,
+  updateProfileRemote,
+  updateResourceItem,
+  updateSocialRemote,
+  updateThemeRemote,
 } from '../lib/api.js';
 
 const PortfolioContext = createContext(null);
 
 function hexToRgba(hex, alpha) {
   const clean = hex.replace('#', '');
-  if (clean.length !== 6) return `rgba(99, 102, 241, ${alpha})`;
+  if (clean.length !== 6) return `rgba(37, 99, 235, ${alpha})`;
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
@@ -43,7 +48,6 @@ export function PortfolioProvider({ children }) {
   const [portfolio, setPortfolio] = useState(DEFAULT_PORTFOLIO);
   const [loading, setLoading] = useState(true);
   const [backendConnected, setBackendConnected] = useState(false);
-  const [localEditingMode, setLocalEditingMode] = useState(false);
   const [updatedAt, setUpdatedAt] = useState(null);
 
   const refresh = useCallback(async () => {
@@ -64,35 +68,85 @@ export function PortfolioProvider({ children }) {
     applyThemeVariables(portfolio?.theme);
   }, [portfolio?.theme]);
 
-  const updatePortfolio = useCallback(
-    async (nextPortfolio) => {
-      if (backendConnected && !localEditingMode) {
-        const res = await savePortfolioRemote(nextPortfolio);
-        setPortfolio(res.portfolio);
-        setUpdatedAt(res.updatedAt);
-        return res;
-      }
-      const res = saveLocalPortfolio(nextPortfolio);
-      setPortfolio(res.portfolio);
-      setUpdatedAt(res.updatedAt);
-      return res;
+  const updatePortfolio = useCallback(async (nextPortfolio) => {
+    const res = await savePortfolioRemote(nextPortfolio);
+    setPortfolio(res.portfolio);
+    setUpdatedAt(res.updatedAt);
+    return res;
+  }, []);
+
+  const saveProfileSection = useCallback(async (profile, about) => {
+    const res = await updateProfileRemote(profile, about);
+    setPortfolio((prev) => ({ ...prev, profile: res.profile, about: res.about }));
+    setUpdatedAt(res.updatedAt);
+    return res;
+  }, []);
+
+  const saveSocialSection = useCallback(async (social) => {
+    const res = await updateSocialRemote(social);
+    setPortfolio((prev) => ({ ...prev, social: res.social }));
+    setUpdatedAt(new Date().toISOString());
+    return res;
+  }, []);
+
+  const saveThemeSection = useCallback(async (theme) => {
+    const res = await updateThemeRemote(theme);
+    setPortfolio((prev) => ({ ...prev, theme: res.theme }));
+    setUpdatedAt(new Date().toISOString());
+    return res;
+  }, []);
+
+  const crudCreate = useCallback(
+    async (resource, portfolioKey, singularKey, item, prepend = true) => {
+      const res = await createResourceItem(resource, item);
+      const created = res[singularKey];
+      setPortfolio((prev) => ({
+        ...prev,
+        [portfolioKey]: prepend
+          ? [created, ...(prev[portfolioKey] || [])]
+          : [...(prev[portfolioKey] || []), created],
+      }));
+      setUpdatedAt(new Date().toISOString());
+      return created;
     },
-    [backendConnected, localEditingMode]
+    []
   );
 
-  const resetPortfolio = useCallback(async () => {
-    if (backendConnected && !localEditingMode) {
-      const res = await resetPortfolioRemote();
-      setPortfolio(res.portfolio);
-      setUpdatedAt(res.updatedAt);
-      return res;
-    }
-    clearLocalPortfolio();
-    const fresh = structuredClone(DEFAULT_PORTFOLIO);
-    setPortfolio(fresh);
+  const crudUpdate = useCallback(async (resource, portfolioKey, singularKey, id, item) => {
+    const res = await updateResourceItem(resource, id, item);
+    const updated = res[singularKey];
+    setPortfolio((prev) => ({
+      ...prev,
+      [portfolioKey]: (prev[portfolioKey] || []).map((x) => (x.id === id ? updated : x)),
+    }));
     setUpdatedAt(new Date().toISOString());
-    return { portfolio: fresh };
-  }, [backendConnected, localEditingMode]);
+    return updated;
+  }, []);
+
+  const crudDelete = useCallback(async (resource, portfolioKey, id) => {
+    await deleteResourceItem(resource, id);
+    setPortfolio((prev) => ({
+      ...prev,
+      [portfolioKey]: (prev[portfolioKey] || []).filter((x) => x.id !== id),
+    }));
+    setUpdatedAt(new Date().toISOString());
+    return true;
+  }, []);
+
+  const reorderProjects = useCallback(async (nextProjects) => {
+    const orderedIds = nextProjects.map((p) => p.id);
+    const res = await reorderProjectsRemote(orderedIds);
+    setPortfolio((prev) => ({ ...prev, projects: res.projects || nextProjects }));
+    setUpdatedAt(new Date().toISOString());
+    return res;
+  }, []);
+
+  const resetPortfolio = useCallback(async () => {
+    const res = await resetPortfolioRemote();
+    setPortfolio(res.portfolio);
+    setUpdatedAt(res.updatedAt);
+    return res;
+  }, []);
 
   return (
     <PortfolioContext.Provider
@@ -101,11 +155,16 @@ export function PortfolioProvider({ children }) {
         setPortfolio,
         loading,
         backendConnected,
-        localEditingMode,
-        setLocalEditingMode,
         updatedAt,
         refresh,
         updatePortfolio,
+        saveProfileSection,
+        saveSocialSection,
+        saveThemeSection,
+        crudCreate,
+        crudUpdate,
+        crudDelete,
+        reorderProjects,
         resetPortfolio,
       }}
     >

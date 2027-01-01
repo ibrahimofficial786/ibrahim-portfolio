@@ -10,9 +10,12 @@
     "dev:server": "node --watch server/index.js",
     "build": "vite build",
     "preview": "vite preview",
-    "start": "node server/index.js"
+    "start": "node server/index.js",
+    "db:migrate-turso": "node server/migrate-to-turso.js"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "@vercel/blob": "^3.0.1",
     "express": "^5.1.0",
     "framer-motion": "^12.6.2",
     "lucide-react": "^0.487.0",

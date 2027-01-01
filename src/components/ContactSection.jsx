@@ -109,7 +109,7 @@ export default function ContactSection() {
           </span>
           <div>
             <p className="font-mono text-xs uppercase tracking-widest" style={{ color: 'var(--accent-secondary)' }}>
-              08 // Contact
+              07 // Contact
             </p>
             <h2 className="font-display text-2xl font-bold sm:text-3xl" style={{ color: 'var(--text-primary)' }}>
               Let&apos;s Build Something Meaningful
@@ -242,7 +242,7 @@ export default function ContactSection() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="contact-name" className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                    Name
+                    Full Name
                   </label>
                   <input
                     id="contact-name"

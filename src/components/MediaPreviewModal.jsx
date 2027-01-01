@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Download, ExternalLink, FileText, X } from 'lucide-react';
+import { resolveAssetUrl } from '../lib/api.js';
 
 export default function MediaPreviewModal({ item, onClose }) {
   useEffect(() => {
@@ -13,13 +14,14 @@ export default function MediaPreviewModal({ item, onClose }) {
 
   if (!item) return null;
 
-  const url = item.url || '';
+  const rawUrl = item.url || '';
+  const url = resolveAssetUrl(rawUrl);
   const isPdf =
     item.type === 'application/pdf' ||
-    url.toLowerCase().endsWith('.pdf') ||
-    url.startsWith('data:application/pdf');
+    rawUrl.toLowerCase().endsWith('.pdf') ||
+    rawUrl.startsWith('data:application/pdf');
 
-  const downloadHref = url.startsWith('/uploads/') ? `${url}?download=1` : url;
+  const downloadHref = rawUrl.startsWith('/uploads/') ? `${url}?download=1` : url;
 
   return (
     <div

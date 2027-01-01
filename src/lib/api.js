@@ -1,8 +1,18 @@
 import { DEFAULT_PORTFOLIO } from '../../shared/defaultPortfolio.js';
 
-export const LOCAL_STORAGE_KEY = 'sik_portfolio_local_v1';
+// Optional external API origin for split-origin deployments (defaults to same-origin /api)
+const API_BASE = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
-async function request(url, options = {}) {
+export function resolveAssetUrl(url) {
+  if (!url) return '';
+  if (url.startsWith('/uploads/') && API_BASE) {
+    return `${API_BASE}${url}`;
+  }
+  return url;
+}
+
+async function request(path, options = {}) {
+  const url = `${API_BASE}${path}`;
   const res = await fetch(url, {
     credentials: 'include',
     ...options,
@@ -41,32 +51,12 @@ export async function fetchPortfolio() {
       backendConnected: true,
     };
   } catch {
-    const cached = loadLocalPortfolio();
     return {
-      portfolio: cached || structuredClone(DEFAULT_PORTFOLIO),
+      portfolio: structuredClone(DEFAULT_PORTFOLIO),
       updatedAt: null,
       backendConnected: false,
     };
   }
-}
-
-export function loadLocalPortfolio() {
-  try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-
-export function saveLocalPortfolio(portfolio) {
-  localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(portfolio));
-  return { portfolio, updatedAt: new Date().toISOString() };
-}
-
-export function clearLocalPortfolio() {
-  localStorage.removeItem(LOCAL_STORAGE_KEY);
 }
 
 export async function savePortfolioRemote(portfolio) {
@@ -82,6 +72,54 @@ export async function resetPortfolioRemote() {
   });
 }
 
+export async function updateProfileRemote(profile, about) {
+  return request('/api/profile', {
+    method: 'PUT',
+    body: JSON.stringify({ profile, about }),
+  });
+}
+
+export async function updateSocialRemote(social) {
+  return request('/api/social', {
+    method: 'PUT',
+    body: JSON.stringify({ social }),
+  });
+}
+
+export async function updateThemeRemote(theme) {
+  return request('/api/theme', {
+    method: 'PUT',
+    body: JSON.stringify({ theme }),
+  });
+}
+
+export async function createResourceItem(resource, payload) {
+  return request(`/api/${resource}`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateResourceItem(resource, id, payload) {
+  return request(`/api/${resource}/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteResourceItem(resource, id) {
+  return request(`/api/${resource}/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function reorderProjectsRemote(orderedIds) {
+  return request('/api/projects/reorder', {
+    method: 'PUT',
+    body: JSON.stringify({ orderedIds }),
+  });
+}
+
 export async function uploadAssetRemote(file) {
   const formData = new FormData();
   formData.append('file', file);
@@ -91,23 +129,10 @@ export async function uploadAssetRemote(file) {
   });
 }
 
-// Local-mode file reading helper (used only when backend is intentionally offline)
-export function fileToDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    if (file.size > 3 * 1024 * 1024) {
-      reject(new Error('In offline local mode, files must be under 3 MB. Start the backend server for up to 15 MB uploads.'));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () =>
-      resolve({
-        url: String(reader.result),
-        fileName: file.name,
-        mimeType: file.type,
-        size: file.size,
-      });
-    reader.onerror = () => reject(new Error('Failed to read file locally.'));
-    reader.readAsDataURL(file);
+export async function deleteAssetRemote(url) {
+  return request('/api/upload', {
+    method: 'DELETE',
+    body: JSON.stringify({ url }),
   });
 }
 

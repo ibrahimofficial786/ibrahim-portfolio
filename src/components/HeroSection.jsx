@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   Cpu,
-  Download,
   Github,
   Linkedin,
   Mail,
@@ -11,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
+import { resolveAssetUrl } from '../lib/api.js';
 
 export default function HeroSection() {
   const { portfolio } = usePortfolio();
@@ -18,10 +18,9 @@ export default function HeroSection() {
   const roles =
     Array.isArray(profile?.cyclingRoles) && profile.cyclingRoles.length > 0
       ? profile.cyclingRoles
-      : ['AI/ML Enthusiast', 'Python Developer', 'Problem Solver', 'Technology Innovator'];
+      : ['AI & ML Engineer', 'Python & Java Developer', 'Hackathon Innovator', 'Problem Solver'];
 
   const [roleIndex, setRoleIndex] = useState(0);
-  const [resumeNotice, setResumeNotice] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -30,20 +29,7 @@ export default function HeroSection() {
     return () => clearInterval(timer);
   }, [roles.length]);
 
-  const resumeUrl = profile?.resumeUrl;
-  const resumeDownloadUrl = resumeUrl
-    ? resumeUrl.startsWith('/uploads/')
-      ? `${resumeUrl}?download=1`
-      : resumeUrl
-    : '';
-
-  const handleResumeClick = (e) => {
-    if (!resumeDownloadUrl) {
-      e.preventDefault();
-      setResumeNotice(true);
-      setTimeout(() => setResumeNotice(false), 4500);
-    }
-  };
+  const photoSrc = resolveAssetUrl(profile?.photoUrl);
 
   return (
     <section
@@ -58,7 +44,7 @@ export default function HeroSection() {
           transition={{ duration: 0.55, ease: 'easeOut' }}
           className="lg:col-span-7"
         >
-          {/* Availability Pill */}
+          {/* Availability / Academic Pill */}
           {profile?.availability && (
             <div
               className="mb-6 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium"
@@ -71,8 +57,8 @@ export default function HeroSection() {
               <span
                 className="h-2 w-2 rounded-full"
                 style={{
-                  backgroundColor: 'var(--accent)',
-                  boxShadow: '0 0 10px var(--accent)',
+                  backgroundColor: 'var(--accent-secondary)',
+                  boxShadow: '0 0 10px var(--accent-secondary)',
                 }}
               />
               <span>{profile.availability}</span>
@@ -102,7 +88,7 @@ export default function HeroSection() {
             className="font-display text-4xl font-bold tracking-tight sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]"
             style={{ color: 'var(--text-primary)' }}
           >
-            {profile?.name || 'Syed Ibrahim Khaleel'}
+            {profile?.name || 'S Ibrahim Khaleel'}
           </h1>
 
           {/* Headline */}
@@ -133,7 +119,7 @@ export default function HeroSection() {
           )}
 
           {/* Primary CTAs */}
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="mt-8 flex flex-wrap items-center gap-3.5">
             <a
               href="#projects"
               className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:brightness-110 active:scale-[0.98]"
@@ -142,49 +128,22 @@ export default function HeroSection() {
                 boxShadow: '0 8px 28px var(--accent-glow)',
               }}
             >
-              View My Projects
+              Explore My Projects
               <ArrowRight className="h-4 w-4" />
             </a>
 
             <a
-              href={resumeDownloadUrl || '#contact'}
-              download={resumeDownloadUrl ? profile?.resumeFileName || 'Syed_Ibrahim_Khaleel_Resume.pdf' : undefined}
-              onClick={handleResumeClick}
-              className="inline-flex items-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold transition-all hover:bg-white/[0.04]"
+              href="#contact"
+              className="inline-flex items-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold transition-all hover:bg-white/[0.05]"
               style={{
                 borderColor: 'var(--border-subtle)',
                 background: 'var(--bg-surface)',
                 color: 'var(--text-primary)',
               }}
             >
-              <Download className="h-4 w-4" style={{ color: 'var(--accent-secondary)' }} />
-              Download Resume
-            </a>
-
-            <a
-              href="#contact"
-              className="inline-flex items-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold transition-all hover:bg-white/[0.04]"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-secondary)',
-              }}
-            >
               Contact Me
             </a>
           </div>
-
-          {resumeNotice && (
-            <p
-              className="mt-3 rounded-lg border px-3 py-2 text-xs"
-              style={{
-                borderColor: 'color-mix(in srgb, var(--accent) 40%, transparent)',
-                background: 'color-mix(in srgb, var(--accent) 10%, transparent)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              No resume file is uploaded yet. Upload your PDF resume in the Admin Dashboard under Profile &amp; Hero.
-            </p>
-          )}
 
           {/* Social Links */}
           <div className="mt-8 flex items-center gap-3">
@@ -251,19 +210,21 @@ export default function HeroSection() {
           className="lg:col-span-5"
         >
           <div className="relative mx-auto max-w-sm">
-            {/* Subtle outer halo */}
             <div
-              className="absolute -inset-3 rounded-3xl opacity-50 blur-2xl"
+              className="absolute -inset-3 rounded-3xl opacity-45 blur-2xl"
               style={{ background: 'var(--accent-glow)' }}
               aria-hidden="true"
             />
 
             <div className="surface-card relative overflow-hidden rounded-3xl p-4 shadow-2xl">
-              <div className="relative aspect-[4/4.3] overflow-hidden rounded-2xl border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}>
-                {profile?.photoUrl ? (
+              <div
+                className="relative aspect-[4/4.3] overflow-hidden rounded-2xl border"
+                style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
+              >
+                {photoSrc ? (
                   <img
-                    src={profile.photoUrl}
-                    alt={`${profile.name} portrait`}
+                    src={photoSrc}
+                    alt={`${profile?.name || 'S Ibrahim Khaleel'} portrait`}
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -277,7 +238,7 @@ export default function HeroSection() {
                       <div
                         className="mb-4 flex h-24 w-24 items-center justify-center rounded-2xl border shadow-inner"
                         style={{
-                          borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)',
+                          borderColor: 'color-mix(in srgb, var(--accent-secondary) 45%, transparent)',
                           background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
                         }}
                       >
@@ -317,7 +278,7 @@ export default function HeroSection() {
               <div className="mt-3.5 flex items-center justify-between px-1">
                 <div>
                   <p className="font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                    {profile?.name}
+                    {profile?.name || 'S Ibrahim Khaleel'}
                   </p>
                   <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                     Kuppam Engineering College
@@ -326,8 +287,8 @@ export default function HeroSection() {
                 <span
                   className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium"
                   style={{
-                    borderColor: 'color-mix(in srgb, var(--accent) 40%, transparent)',
-                    background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
+                    borderColor: 'color-mix(in srgb, var(--accent-secondary) 40%, transparent)',
+                    background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
                     color: 'var(--accent-secondary)',
                   }}
                 >

@@ -7,21 +7,38 @@ const SECRET_FILE = path.join(DATA_DIR, '.secret');
 export const SESSION_COOKIE_NAME = 'portfolio_admin_session';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+let cachedSecret = null;
+
 function getSessionSecret() {
+  if (cachedSecret) return cachedSecret;
+
   if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 32) {
-    return process.env.SESSION_SECRET;
+    cachedSecret = process.env.SESSION_SECRET;
+    return cachedSecret;
   }
+
+  // On serverless platforms (Vercel), never write secrets to ephemeral disk
+  if (process.env.VERCEL) {
+    console.warn(
+      '[security] SESSION_SECRET env var is missing or <32 chars on Vercel. Set SESSION_SECRET in Vercel Project Settings for persistent sessions.'
+    );
+    cachedSecret = crypto.randomBytes(48).toString('hex');
+    return cachedSecret;
+  }
+
   fs.mkdirSync(DATA_DIR, { recursive: true });
   if (fs.existsSync(SECRET_FILE)) {
     const saved = fs.readFileSync(SECRET_FILE, 'utf8').trim();
-    if (saved.length >= 32) return saved;
+    if (saved.length >= 32) {
+      cachedSecret = saved;
+      return cachedSecret;
+    }
   }
   const generated = crypto.randomBytes(48).toString('hex');
   fs.writeFileSync(SECRET_FILE, generated, { mode: 0o600 });
-  return generated;
+  cachedSecret = generated;
+  return cachedSecret;
 }
-
-const SESSION_SECRET = getSessionSecret();
 
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -46,7 +63,7 @@ export function createSessionToken(username) {
   };
   const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const signature = crypto
-    .createHmac('sha256', SESSION_SECRET)
+    .createHmac('sha256', getSessionSecret())
     .update(encoded)
     .digest('base64url');
   return `${encoded}.${signature}`;
@@ -58,7 +75,7 @@ export function verifySessionToken(token) {
   if (!encoded || !signature) return null;
 
   const expectedSig = crypto
-    .createHmac('sha256', SESSION_SECRET)
+    .createHmac('sha256', getSessionSecret())
     .update(encoded)
     .digest('base64url');
 
@@ -98,8 +115,12 @@ export function parseCookies(cookieHeader = '') {
   return result;
 }
 
-export function setSessionCookie(res, token) {
-  const isProd = process.env.NODE_ENV === 'production';
+export function setSessionCookie(req, res, token) {
+  const isHttps =
+    process.env.VERCEL === '1' ||
+    process.env.COOKIE_SECURE === 'true' ||
+    req?.headers?.['x-forwarded-proto'] === 'https';
+
   const maxAge = Math.floor(SESSION_TTL_MS / 1000);
   const parts = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
@@ -108,20 +129,29 @@ export function setSessionCookie(res, token) {
     'SameSite=Lax',
     `Max-Age=${maxAge}`,
   ];
-  if (isProd && process.env.COOKIE_SECURE === 'true') {
+  if (isHttps) {
     parts.push('Secure');
   }
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 
-export function clearSessionCookie(res) {
-  res.setHeader(
-    'Set-Cookie',
-    `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`
-  );
+export function clearSessionCookie(req, res) {
+  const isHttps =
+    process.env.VERCEL === '1' ||
+    process.env.COOKIE_SECURE === 'true' ||
+    req?.headers?.['x-forwarded-proto'] === 'https';
+
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0',
+  ];
+  if (isHttps) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
 }
 
-// Simple in-memory rate limiter for auth endpoints
 const loginAttempts = new Map();
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 12;

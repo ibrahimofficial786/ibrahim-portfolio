@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowUpRight,
@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
+import { resolveAssetUrl } from '../lib/api.js';
 
 function ProjectVisualFallback({ project, index }) {
   const codeTag = `PRJ-0${index + 1}`;
@@ -35,18 +36,25 @@ function ProjectVisualFallback({ project, index }) {
         >
           {codeTag}
         </span>
-        {project.year && (
-          <span className="font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-            {project.year}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {project.category && (
+            <span className="font-mono text-[10px]" style={{ color: 'var(--accent-secondary)' }}>
+              {project.category}
+            </span>
+          )}
+          {project.year && (
+            <span className="font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+              {project.year}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="relative my-auto flex items-center gap-3">
         <div
-          className="flex h-12 w-12 items-center justify-center rounded-xl border"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border"
           style={{
-            borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)',
+            borderColor: 'color-mix(in srgb, var(--accent-secondary) 45%, transparent)',
             background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
             color: 'var(--accent-secondary)',
           }}
@@ -77,7 +85,10 @@ function ProjectVisualFallback({ project, index }) {
 
 export default function ProjectsSection() {
   const { portfolio } = usePortfolio();
-  const projects = portfolio?.projects || [];
+  const projects = useMemo(
+    () => (portfolio?.projects || []).filter((p) => p.published !== false),
+    [portfolio?.projects]
+  );
   const [selectedProject, setSelectedProject] = useState(null);
 
   return (
@@ -93,7 +104,7 @@ export default function ProjectsSection() {
             <span
               className="flex h-8 w-8 items-center justify-center rounded-lg border"
               style={{
-                borderColor: 'color-mix(in srgb, var(--accent) 40%, transparent)',
+                borderColor: 'color-mix(in srgb, var(--accent-secondary) 40%, transparent)',
                 background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
                 color: 'var(--accent-secondary)',
               }}
@@ -115,134 +126,141 @@ export default function ProjectsSection() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {projects.map((project, idx) => (
-            <motion.article
-              key={project.id}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: Math.min(idx * 0.06, 0.25) }}
-              className="surface-card group flex flex-col overflow-hidden rounded-2xl hover:-translate-y-1 hover:shadow-xl"
-            >
-              {/* Screenshot or Architectural Preview */}
-              {project.imageUrl ? (
-                <div
-                  className="relative h-48 w-full cursor-pointer overflow-hidden border-b"
-                  style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
-                  onClick={() => setSelectedProject(project)}
-                >
-                  <img
-                    src={project.imageUrl}
-                    alt={`${project.title} preview`}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  {project.year && (
-                    <span className="glass-panel absolute right-3 top-3 rounded-md px-2 py-0.5 font-mono text-[10px]">
-                      {project.year}
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setSelectedProject(project)}
-                  className="w-full text-left focus:outline-none"
-                >
-                  <ProjectVisualFallback project={project} index={idx} />
-                </button>
-              )}
-
-              <div className="flex flex-1 flex-col p-6">
-                {/* Achievement Pill */}
-                {project.achievement && (
+          {projects.map((project, idx) => {
+            const imgSrc = resolveAssetUrl(project.imageUrl);
+            return (
+              <motion.article
+                key={project.id}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.4, delay: Math.min(idx * 0.06, 0.25) }}
+                className="surface-card group flex flex-col overflow-hidden rounded-2xl hover:-translate-y-1"
+              >
+                {imgSrc ? (
                   <div
-                    className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium"
-                    style={{
-                      borderColor: 'color-mix(in srgb, var(--accent) 40%, transparent)',
-                      background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
-                      color: 'var(--accent-secondary)',
-                    }}
+                    className="relative h-48 w-full cursor-pointer overflow-hidden border-b"
+                    style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
+                    onClick={() => setSelectedProject(project)}
                   >
-                    <Award className="h-3 w-3 shrink-0" />
-                    <span>{project.achievement}</span>
+                    <img
+                      src={imgSrc}
+                      alt={`${project.title} preview`}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute right-3 top-3 flex items-center gap-1.5">
+                      {project.category && (
+                        <span className="glass-panel rounded-md px-2 py-0.5 font-mono text-[10px]">
+                          {project.category}
+                        </span>
+                      )}
+                      {project.year && (
+                        <span className="glass-panel rounded-md px-2 py-0.5 font-mono text-[10px]">
+                          {project.year}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                )}
-
-                <h3 className="font-display text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
-                  {project.title}
-                </h3>
-                {project.subtitle && (
-                  <p className="mt-0.5 text-xs font-medium" style={{ color: 'var(--accent-secondary)' }}>
-                    {project.subtitle}
-                  </p>
-                )}
-
-                <p className="mt-3 line-clamp-4 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  {project.description}
-                </p>
-
-                {/* Tech Stack */}
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {(project.technologies || []).map((tech, tIdx) => (
-                    <span
-                      key={tIdx}
-                      className="rounded-md border px-2 py-0.5 font-mono text-[11px]"
-                      style={{
-                        borderColor: 'var(--border-subtle)',
-                        backgroundColor: 'var(--bg-elevated)',
-                        color: 'var(--text-secondary)',
-                      }}
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Action Links */}
-                <div
-                  className="mt-6 flex items-center justify-between border-t pt-4"
-                  style={{ borderColor: 'var(--border-subtle)' }}
-                >
-                  <div className="flex items-center gap-2">
-                    {project.githubUrl && (
-                      <a
-                        href={project.githubUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-white/[0.05]"
-                        style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                      >
-                        <Github className="h-3.5 w-3.5" />
-                        Code
-                      </a>
-                    )}
-                    {project.demoUrl && (
-                      <a
-                        href={project.demoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
-                        style={{ backgroundColor: 'var(--accent)' }}
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        Demo
-                      </a>
-                    )}
-                  </div>
-
+                ) : (
                   <button
                     type="button"
                     onClick={() => setSelectedProject(project)}
-                    className="inline-flex items-center gap-1 text-xs font-medium transition-colors hover:underline"
-                    style={{ color: 'var(--accent-secondary)' }}
+                    className="w-full text-left focus:outline-none"
                   >
-                    Details
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <ProjectVisualFallback project={project} index={idx} />
                   </button>
+                )}
+
+                <div className="flex flex-1 flex-col p-6">
+                  {project.achievement && (
+                    <div
+                      className="mb-3 inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium"
+                      style={{
+                        borderColor: 'color-mix(in srgb, var(--accent-secondary) 40%, transparent)',
+                        background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
+                        color: 'var(--accent-secondary)',
+                      }}
+                    >
+                      <Award className="h-3 w-3 shrink-0" />
+                      <span>{project.achievement}</span>
+                    </div>
+                  )}
+
+                  <h3 className="font-display text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
+                    {project.title}
+                  </h3>
+                  {project.subtitle && (
+                    <p className="mt-0.5 text-xs font-medium" style={{ color: 'var(--accent-secondary)' }}>
+                      {project.subtitle}
+                    </p>
+                  )}
+
+                  <p className="mt-3 line-clamp-4 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    {project.description}
+                  </p>
+
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {(project.technologies || []).map((tech, tIdx) => (
+                      <span
+                        key={tIdx}
+                        className="rounded-md border px-2 py-0.5 font-mono text-[11px]"
+                        style={{
+                          borderColor: 'var(--border-subtle)',
+                          backgroundColor: 'var(--bg-elevated)',
+                          color: 'var(--text-secondary)',
+                        }}
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div
+                    className="mt-6 flex items-center justify-between border-t pt-4"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
+                    <div className="flex items-center gap-2">
+                      {project.githubUrl && (
+                        <a
+                          href={project.githubUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-white/[0.05]"
+                          style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                        >
+                          <Github className="h-3.5 w-3.5" />
+                          Code
+                        </a>
+                      )}
+                      {project.demoUrl && (
+                        <a
+                          href={project.demoUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+                          style={{ backgroundColor: 'var(--accent)' }}
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          Demo
+                        </a>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProject(project)}
+                      className="inline-flex items-center gap-1 text-xs font-medium transition-colors hover:underline"
+                      style={{ color: 'var(--accent-secondary)' }}
+                    >
+                      Details
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </motion.article>
-          ))}
+              </motion.article>
+            );
+          })}
         </div>
       </motion.div>
 
@@ -261,11 +279,11 @@ export default function ProjectsSection() {
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                {selectedProject.year && (
-                  <span className="font-mono text-xs" style={{ color: 'var(--accent-secondary)' }}>
-                    {selectedProject.year}
-                  </span>
-                )}
+                <div className="flex items-center gap-2 font-mono text-xs" style={{ color: 'var(--accent-secondary)' }}>
+                  {selectedProject.category && <span>{selectedProject.category}</span>}
+                  {selectedProject.category && selectedProject.year && <span>·</span>}
+                  {selectedProject.year && <span>{selectedProject.year}</span>}
+                </div>
                 <h3 className="mt-1 font-display text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
                   {selectedProject.title}
                 </h3>
@@ -289,7 +307,7 @@ export default function ProjectsSection() {
             {selectedProject.imageUrl && (
               <div className="mt-5 overflow-hidden rounded-xl border" style={{ borderColor: 'var(--border-subtle)' }}>
                 <img
-                  src={selectedProject.imageUrl}
+                  src={resolveAssetUrl(selectedProject.imageUrl)}
                   alt={selectedProject.title}
                   className="max-h-72 w-full object-cover"
                 />
@@ -300,7 +318,7 @@ export default function ProjectsSection() {
               <div
                 className="mt-5 inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium"
                 style={{
-                  borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)',
+                  borderColor: 'color-mix(in srgb, var(--accent-secondary) 45%, transparent)',
                   background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
                   color: 'var(--accent-secondary)',
                 }}

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Award,
-  Briefcase,
   CheckCircle2,
   Cpu,
   ExternalLink,
@@ -27,28 +26,26 @@ import {
   AchievementsEditor,
   CertificationsEditor,
   EducationEditor,
-  ExperienceEditor,
   MessagesInbox,
   ProfileEditor,
   ProjectsEditor,
   SkillsEditor,
   SocialEditor,
-  ThemeAndSecurityEditor,
+  WebsiteSettingsEditor,
 } from '../components/admin/AdminSectionsEditors.jsx';
 
 const TABS = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'profile', label: 'Profile & Hero', icon: User },
+  { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
+  { id: 'profile', label: 'Personal Information', icon: User },
   { id: 'about', label: 'About Me', icon: ShieldCheck },
-  { id: 'skills', label: 'Skills', icon: Cpu },
-  { id: 'projects', label: 'Projects', icon: FolderGit2 },
-  { id: 'achievements', label: 'Achievements', icon: Trophy },
-  { id: 'certifications', label: 'Certifications', icon: Award },
-  { id: 'education', label: 'Education', icon: GraduationCap },
-  { id: 'experience', label: 'Experience', icon: Briefcase },
-  { id: 'social', label: 'Social & Contact', icon: Share2 },
-  { id: 'inbox', label: 'Inbox Messages', icon: Inbox },
-  { id: 'theme', label: 'Theme & Security', icon: Palette },
+  { id: 'skills', label: 'Skills Management', icon: Cpu },
+  { id: 'projects', label: 'Project Management', icon: FolderGit2 },
+  { id: 'achievements', label: 'Achievement Management', icon: Trophy },
+  { id: 'certifications', label: 'Certification Management', icon: Award },
+  { id: 'education', label: 'Education Management', icon: GraduationCap },
+  { id: 'social', label: 'Social Media Links', icon: Share2 },
+  { id: 'inbox', label: 'Contact Messages', icon: Inbox },
+  { id: 'settings', label: 'Website Settings', icon: Palette },
 ];
 
 export default function AdminDashboardPage() {
@@ -56,9 +53,14 @@ export default function AdminDashboardPage() {
   const {
     portfolio,
     backendConnected,
-    localEditingMode,
-    setLocalEditingMode,
     updatePortfolio,
+    saveProfileSection,
+    saveSocialSection,
+    saveThemeSection,
+    crudCreate,
+    crudUpdate,
+    crudDelete,
+    reorderProjects,
     resetPortfolio,
     updatedAt,
   } = usePortfolio();
@@ -69,7 +71,7 @@ export default function AdminDashboardPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [draft, setDraft] = useState(() => structuredClone(portfolio));
   const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState(null); // { text, type }
+  const [toast, setToast] = useState(null);
 
   useEffect(() => {
     setDraft(structuredClone(portfolio));
@@ -89,18 +91,13 @@ export default function AdminDashboardPage() {
         setAuthChecked(true);
       } catch {
         if (!active) return;
-        if (localEditingMode) {
-          setAdminUser('Local Editor');
-          setAuthChecked(true);
-        } else {
-          navigate('/admin/login', { replace: true });
-        }
+        navigate('/admin/login', { replace: true });
       }
     })();
     return () => {
       active = false;
     };
-  }, [navigate, localEditingMode]);
+  }, [navigate]);
 
   const hasChanges = useMemo(
     () => JSON.stringify(draft) !== JSON.stringify(portfolio),
@@ -112,11 +109,34 @@ export default function AdminDashboardPage() {
     setTimeout(() => setToast(null), 4000);
   };
 
+  const crud = useMemo(
+    () => ({ create: crudCreate, update: crudUpdate, remove: crudDelete }),
+    [crudCreate, crudUpdate, crudDelete]
+  );
+
   const handleSave = async () => {
     setSaving(true);
     try {
-      await updatePortfolio(draft);
-      showToast('All portfolio changes saved persistently.');
+      const profileChanged =
+        JSON.stringify(draft.profile) !== JSON.stringify(portfolio.profile) ||
+        JSON.stringify(draft.about) !== JSON.stringify(portfolio.about);
+      const socialChanged = JSON.stringify(draft.social) !== JSON.stringify(portfolio.social);
+      const themeChanged = JSON.stringify(draft.theme) !== JSON.stringify(portfolio.theme);
+      const collectionsChanged =
+        JSON.stringify(draft.skills) !== JSON.stringify(portfolio.skills) ||
+        JSON.stringify(draft.projects) !== JSON.stringify(portfolio.projects) ||
+        JSON.stringify(draft.achievements) !== JSON.stringify(portfolio.achievements) ||
+        JSON.stringify(draft.certifications) !== JSON.stringify(portfolio.certifications) ||
+        JSON.stringify(draft.education) !== JSON.stringify(portfolio.education);
+
+      if (!collectionsChanged && (profileChanged || socialChanged || themeChanged)) {
+        if (profileChanged) await saveProfileSection(draft.profile, draft.about);
+        if (socialChanged) await saveSocialSection(draft.social);
+        if (themeChanged) await saveThemeSection(draft.theme);
+      } else {
+        await updatePortfolio(draft);
+      }
+      showToast('All changes saved permanently to the database.');
     } catch (err) {
       showToast(err.message || 'Failed to save changes.', 'error');
     } finally {
@@ -135,11 +155,6 @@ export default function AdminDashboardPage() {
   };
 
   const handleLogout = async () => {
-    if (localEditingMode) {
-      setLocalEditingMode(false);
-      navigate('/', { replace: true });
-      return;
-    }
     await logoutAdmin();
     navigate('/admin/login', { replace: true });
   };
@@ -182,20 +197,19 @@ export default function AdminDashboardPage() {
           backgroundColor: 'var(--bg-surface)',
         }}
       >
-        <div className="flex items-center justify-between border-b px-5 py-4" style={{ borderColor: 'var(--border-subtle)' }}>
+        <div
+          className="flex items-center justify-between border-b px-5 py-4"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
           <div>
             <p className="font-mono text-[10px] uppercase tracking-wider" style={{ color: 'var(--accent-secondary)' }}>
-              Portfolio CMS
+              S Ibrahim Khaleel
             </p>
             <p className="font-display text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
               Admin Dashboard
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(false)}
-            className="rounded-lg p-1 lg:hidden"
-          >
+          <button type="button" onClick={() => setSidebarOpen(false)} className="rounded-lg p-1 lg:hidden">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -214,9 +228,7 @@ export default function AdminDashboardPage() {
                 }}
                 className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors"
                 style={{
-                  background: active
-                    ? 'color-mix(in srgb, var(--accent) 16%, transparent)'
-                    : 'transparent',
+                  background: active ? 'color-mix(in srgb, var(--accent) 16%, transparent)' : 'transparent',
                   color: active ? 'var(--accent-secondary)' : 'var(--text-secondary)',
                 }}
               >
@@ -257,7 +269,6 @@ export default function AdminDashboardPage() {
 
       {/* Main Editor Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar */}
         <header
           className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 backdrop-blur-md sm:px-6"
           style={{
@@ -280,9 +291,9 @@ export default function AdminDashboardPage() {
                 {TABS.find((t) => t.id === activeTab)?.label}
               </h1>
               <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                {backendConnected && !localEditingMode
-                  ? 'Connected to Express + SQLite persistent storage'
-                  : 'Local Browser Editing Mode (stored in localStorage)'}
+                {backendConnected
+                  ? 'Connected to hosted libSQL / SQLite database'
+                  : 'Database API disconnected'}
               </p>
             </div>
           </div>
@@ -309,7 +320,6 @@ export default function AdminDashboardPage() {
           </div>
         </header>
 
-        {/* Toast Notification */}
         {toast && (
           <div className="fixed bottom-5 right-5 z-50">
             <div
@@ -325,7 +335,6 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* Workspace Content */}
         <main className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6 lg:p-8">
           {activeTab === 'overview' && (
             <div className="space-y-6">
@@ -344,10 +353,10 @@ export default function AdminDashboardPage() {
 
               <div className="surface-card rounded-2xl p-6">
                 <h2 className="font-display text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
-                  Welcome, {draft.profile?.name}
+                  Welcome, {draft.profile?.name || 'S Ibrahim Khaleel'}
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  Use the sections on the left to update your profile, upload a headshot or resume PDF, add new AI/ML projects, attach certificates, customize theme colors, and review incoming contact messages. Click <strong>Save Changes</strong> in the top bar whenever you finish editing.
+                  All portfolio sections, uploaded media URLs, and visitor inquiries are backed by your persistent SQLite / Turso database. Use the sidebar to manage each section or click <strong>Save Changes</strong> to commit updates.
                 </p>
                 {updatedAt && (
                   <p className="mt-3 font-mono text-xs" style={{ color: 'var(--accent-secondary)' }}>
@@ -356,7 +365,7 @@ export default function AdminDashboardPage() {
                 )}
 
                 <div className="mt-6 flex flex-wrap gap-2.5">
-                  {['profile', 'projects', 'achievements', 'certifications', 'theme'].map((tabId) => {
+                  {['profile', 'skills', 'projects', 'achievements', 'certifications', 'settings'].map((tabId) => {
                     const tab = TABS.find((t) => t.id === tabId);
                     return (
                       <button
@@ -366,7 +375,7 @@ export default function AdminDashboardPage() {
                         className="rounded-xl border px-3.5 py-2 text-xs font-medium hover:bg-white/[0.04]"
                         style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
                       >
-                        Edit {tab?.label}
+                        {tab?.label}
                       </button>
                     );
                   })}
@@ -375,50 +384,36 @@ export default function AdminDashboardPage() {
             </div>
           )}
 
-          {activeTab === 'profile' && (
-            <ProfileEditor
-              draft={draft}
-              setDraft={setDraft}
-              backendConnected={backendConnected}
-              localEditingMode={localEditingMode}
-            />
-          )}
+          {activeTab === 'profile' && <ProfileEditor draft={draft} setDraft={setDraft} />}
           {activeTab === 'about' && <AboutEditor draft={draft} setDraft={setDraft} />}
-          {activeTab === 'skills' && <SkillsEditor draft={draft} setDraft={setDraft} />}
+          {activeTab === 'skills' && (
+            <SkillsEditor draft={draft} setDraft={setDraft} crud={crud} onToast={showToast} />
+          )}
           {activeTab === 'projects' && (
             <ProjectsEditor
               draft={draft}
               setDraft={setDraft}
-              backendConnected={backendConnected}
-              localEditingMode={localEditingMode}
+              crud={crud}
+              onReorderProjects={reorderProjects}
+              onToast={showToast}
             />
           )}
           {activeTab === 'achievements' && (
-            <AchievementsEditor
-              draft={draft}
-              setDraft={setDraft}
-              backendConnected={backendConnected}
-              localEditingMode={localEditingMode}
-            />
+            <AchievementsEditor draft={draft} setDraft={setDraft} crud={crud} onToast={showToast} />
           )}
           {activeTab === 'certifications' && (
-            <CertificationsEditor
-              draft={draft}
-              setDraft={setDraft}
-              backendConnected={backendConnected}
-              localEditingMode={localEditingMode}
-            />
+            <CertificationsEditor draft={draft} setDraft={setDraft} crud={crud} onToast={showToast} />
           )}
-          {activeTab === 'education' && <EducationEditor draft={draft} setDraft={setDraft} />}
-          {activeTab === 'experience' && <ExperienceEditor draft={draft} setDraft={setDraft} />}
+          {activeTab === 'education' && (
+            <EducationEditor draft={draft} setDraft={setDraft} crud={crud} onToast={showToast} />
+          )}
           {activeTab === 'social' && <SocialEditor draft={draft} setDraft={setDraft} />}
-          {activeTab === 'inbox' && <MessagesInbox backendConnected={backendConnected && !localEditingMode} />}
-          {activeTab === 'theme' && (
-            <ThemeAndSecurityEditor
+          {activeTab === 'inbox' && <MessagesInbox backendConnected={backendConnected} />}
+          {activeTab === 'settings' && (
+            <WebsiteSettingsEditor
               draft={draft}
               setDraft={setDraft}
               backendConnected={backendConnected}
-              localEditingMode={localEditingMode}
               onResetDefault={handleReset}
               onToast={showToast}
             />

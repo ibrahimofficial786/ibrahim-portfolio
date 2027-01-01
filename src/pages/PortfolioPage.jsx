@@ -7,24 +7,17 @@ import ProjectsSection from '../components/ProjectsSection.jsx';
 import AchievementsSection from '../components/AchievementsSection.jsx';
 import CertificationsSection from '../components/CertificationsSection.jsx';
 import EducationSection from '../components/EducationSection.jsx';
-import ExperienceSection from '../components/ExperienceSection.jsx';
 import ContactSection from '../components/ContactSection.jsx';
 import Footer from '../components/Footer.jsx';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
 
 export default function PortfolioPage() {
-  const { loading, localEditingMode } = usePortfolio();
+  const { loading } = usePortfolio();
 
   return (
     <div className="relative min-h-screen overflow-x-clip">
       <AnimatedBackground />
       <Navbar />
-
-      {localEditingMode && (
-        <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs text-amber-200">
-          Viewing Local Browser Editing Mode changes. Start the Express backend to persist edits to SQLite across browsers.
-        </div>
-      )}
 
       {loading ? (
         <main className="mx-auto flex min-h-[70vh] max-w-6xl items-center justify-center px-4">
@@ -47,7 +40,6 @@ export default function PortfolioPage() {
           <AchievementsSection />
           <CertificationsSection />
           <EducationSection />
-          <ExperienceSection />
           <ContactSection />
         </main>
       )}
