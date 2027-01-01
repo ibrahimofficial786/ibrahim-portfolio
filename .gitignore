@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Production build & Vite cache
+dist/
+.vite/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+*.key
+*.pem
+*.secret
+.secret
+
+# Runtime database & user uploads
+server/data/
+server/uploads/*
+!server/uploads/.gitkeep
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+
+# Logs & OS artifacts
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
