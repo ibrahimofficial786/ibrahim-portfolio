@@ -80,3 +80,4 @@ In **Vercel Dashboard → Project Settings → Environment Variables**, add:
 1. Locally test against Turso by placing the env vars in `.env` and visiting `http://localhost:5000/api/health` (`"database": "turso"`).
 2. Commit and push to GitHub (`git push origin main`) to trigger automatic Vercel redeployment (using [vercel.json](vercel.json) and [api/index.js](api/index.js)).
 3. Verify `https://<your-vercel-domain>/api/health` returns `{ "ok": true, "database": "turso", "blobConfigured": true }`.
+Portfolio deployment update
