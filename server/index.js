@@ -43,7 +43,9 @@ import {
   listProjects,
   listSkills,
   markContactMessageRead,
+  reorderCertifications,
   reorderProjects,
+  reorderSkills,
   resetPortfolio,
   savePortfolio,
   updateAchievement,
@@ -120,17 +122,36 @@ const ALLOWED_MIME = new Set([
   'image/png',
   'image/jpeg',
   'image/webp',
-  'image/gif',
-  'image/svg+xml',
   'application/pdf',
 ]);
+
+function verifyFileMagicBytes(buffer, mimetype) {
+  if (!buffer || buffer.length < 4) return false;
+  if (mimetype === 'image/png') {
+    return buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
+  }
+  if (mimetype === 'image/jpeg') {
+    return buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (mimetype === 'image/webp') {
+    return (
+      buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  if (mimetype === 'application/pdf') {
+    return buffer.subarray(0, 5).toString('ascii') === '%PDF-';
+  }
+  return false;
+}
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     if (!ALLOWED_MIME.has(file.mimetype)) {
-      return cb(new Error('Unsupported file type. Upload PNG, JPG, WEBP, GIF, SVG, or PDF.'));
+      return cb(new Error('Unsupported file type. Upload JPG, JPEG, PNG, WEBP, or PDF.'));
     }
     cb(null, true);
   },
@@ -327,14 +348,29 @@ app.put('/api/theme', requireAdmin, async (req, res) => {
   res.json({ theme: await updateThemeSettings(validated.data) });
 });
 
-// Project ordering endpoint (must be registered before /api/projects/:id)
+// Reorder endpoints (must be registered before /:id routes)
 app.put('/api/projects/reorder', requireAdmin, async (req, res) => {
   const orderedIds = req.body?.orderedIds;
   if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
     return res.status(400).json({ error: 'orderedIds array is required.' });
   }
-  const projects = await reorderProjects(orderedIds);
-  res.json({ projects });
+  res.json({ projects: await reorderProjects(orderedIds) });
+});
+
+app.put('/api/skills/reorder', requireAdmin, async (req, res) => {
+  const orderedIds = req.body?.orderedIds;
+  if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+    return res.status(400).json({ error: 'orderedIds array is required.' });
+  }
+  res.json({ skills: await reorderSkills(orderedIds) });
+});
+
+app.put('/api/certifications/reorder', requireAdmin, async (req, res) => {
+  const orderedIds = req.body?.orderedIds;
+  if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+    return res.status(400).json({ error: 'orderedIds array is required.' });
+  }
+  res.json({ certifications: await reorderCertifications(orderedIds) });
 });
 
 // Generic RESTful CRUD Registrar
@@ -417,6 +453,12 @@ app.post('/api/upload', requireAdmin, (req, res) => {
     }
     if (!req.file) {
       return res.status(400).json({ error: 'No file provided.' });
+    }
+
+    if (!verifyFileMagicBytes(req.file.buffer, req.file.mimetype)) {
+      return res.status(400).json({
+        error: 'File content does not match the declared JPG, PNG, WEBP, or PDF format.',
+      });
     }
 
     const safeName = sanitizeFileName(req.file.originalname);

@@ -120,6 +120,20 @@ export async function reorderProjectsRemote(orderedIds) {
   });
 }
 
+export async function reorderSkillsRemote(orderedIds) {
+  return request('/api/skills/reorder', {
+    method: 'PUT',
+    body: JSON.stringify({ orderedIds }),
+  });
+}
+
+export async function reorderCertificationsRemote(orderedIds) {
+  return request('/api/certifications/reorder', {
+    method: 'PUT',
+    body: JSON.stringify({ orderedIds }),
+  });
+}
+
 export async function uploadAssetRemote(file) {
   const formData = new FormData();
   formData.append('file', file);

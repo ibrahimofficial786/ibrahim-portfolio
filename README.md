@@ -1,29 +1,27 @@
-# S Ibrahim Khaleel — Editable AI & ML Portfolio
+# S Ibrahim Khaleel — Editorial AI & ML Portfolio
 
-A Midnight Luxury Technology personal portfolio and secure Admin CMS for **S Ibrahim Khaleel** (B.Tech – Computer Science and Engineering (Artificial Intelligence and Machine Learning), Kuppam Engineering College).
+A light editorial studio personal portfolio and full-stack Admin CMS built for **S Ibrahim Khaleel** (B.Tech Computer Science and Engineering – Artificial Intelligence and Machine Learning, Kuppam Engineering College, India).
 
 ## Tech Stack
 
-- **Frontend:** React 19, Vite 6, Tailwind CSS v4, Framer Motion, React Router DOM, Lucide React (`Space Grotesk` + `Inter`)
-- **Backend:** Node.js 24, Express 5, Multer (`memoryStorage`)
-- **Database:** `@libsql/client` supporting **Turso** (`libsql://...`) in production and local SQLite (`file:server/data/portfolio.db`) in development
+- **Frontend:** React 19, Vite 6, Tailwind CSS v4, Framer Motion, React Router DOM, Lucide React (`Space Grotesk`, `Plus Jakarta Sans`, `DM Sans`, `JetBrains Mono`)
+- **Backend:** Node.js 24, Express 5, Multer (`memoryStorage`) + file magic-byte validation (`JPG`, `JPEG`, `PNG`, `WEBP`, `PDF`)
+- **Database:** `@libsql/client` supporting **Turso** (`libsql://...`) in production and local SQLite (`server/data/portfolio.db`) in development
 - **File Storage:** **Vercel Blob** (`@vercel/blob`) in production; local `server/uploads/` in offline development
-- **Security:** `scrypt` salted password hashing, `HttpOnly` + `Secure` HMAC-SHA256 session cookies, rate-limited login, parameterized libSQL queries, and strict server-side input validation
+- **Security:** `scrypt` salted password hashing, `HttpOnly` + `Secure` HMAC-SHA256 session cookies, rate-limited login, parameterized queries, and server-side validation
 
-## Database Schema
+## Database Tables
 
-Initialized automatically in [server/db.js](server/db.js):
+Managed in [server/db.js](server/db.js) with automatic schema migrations (`schema_migrations`):
 - `personal_info` & `about_highlights`
-- `skills` (Programming, Web Development, AI & ML, Tools)
-- `projects` (with `category`, `published`, `sort_order`, `created_at`, `updated_at`)
-- `achievements`
-- `certifications`
+- `skills` (with category, proficiency description, description, and `sort_order`)
+- `projects` (with `category`, `published`, `featured`, `sort_order`)
+- `achievements` (with optional photo, certificate attachment, and supporting link)
+- `certifications` (with photo/PDF file URL, file type, filename, `credential_id`, `credential_url`, `published`, `sort_order`)
 - `education`
-- `social_links`
-- `website_settings`
-- `contact_messages`
-- `admin_users`
-- `schema_migrations`
+- `social_links` (email, GitHub, LinkedIn, website, X, and custom ordered `custom_links`)
+- `website_settings` (theme mode, accent preset, custom hex, animated background, and SEO title/description/keywords)
+- `contact_messages` & `admin_users`
 
 ---
 
@@ -38,45 +36,29 @@ npm run dev
 - Admin Dashboard: `http://localhost:5173/admin`
 - Health Check: `http://localhost:5000/api/health`
 
-Without `DATABASE_URL` in `.env`, the backend automatically uses local `server/data/portfolio.db`.
+Without `TURSO_DATABASE_URL` (or `DATABASE_URL`) in `.env`, the backend automatically uses local `server/data/portfolio.db`.
 
 ---
 
-## Turso + Vercel Blob + Vercel Production Setup
+## Required Environment Variables (inspected from `server/db.js`, `server/index.js`, `server/auth.js`)
 
-### 1. Turso Database URL & Auth Token
-Your Turso database URL is:
-`libsql://myportfolio-ibrahim81.aws-ap-south-1.turso.io`
+| Variable | Purpose | Notes |
+|---|---|---|
+| `TURSO_DATABASE_URL` (or `DATABASE_URL`) | Hosted Turso libSQL URL | `server/db.js` checks `TURSO_DATABASE_URL \|\| DATABASE_URL`. Required when `VERCEL=1`. |
+| `TURSO_AUTH_TOKEN` (or `DATABASE_AUTH_TOKEN`) | Turso Read/Write auth token | `server/db.js` checks `TURSO_AUTH_TOKEN \|\| DATABASE_AUTH_TOKEN`. |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob storage token | Used server-side only in `server/index.js` for persistent photo & PDF uploads. |
+| `SESSION_SECRET` | HMAC-SHA256 cookie signing secret | Minimum 32 chars (64-char hex recommended). Required in Vercel for persistent sessions. |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Optional initial admin bootstrap | If omitted, `/admin` guides you through first-time secure account setup. |
+| `PORT` | Local API port | Defaults to `5000`. |
 
-To obtain your authentication token:
-- **Via Turso Dashboard:** Open [https://turso.tech](https://turso.tech) → select `myportfolio-ibrahim81` → **Create Token** (Read & Write) → copy the token.
-- **Via Turso CLI:**
-  ```bash
-  turso auth login
-  turso db show --url myportfolio-ibrahim81
-  turso db tokens create myportfolio-ibrahim81
-  ```
+---
 
-### 2. Migrate Existing Local Data to Turso (Optional / Safe)
-Add `DATABASE_URL` and `DATABASE_AUTH_TOKEN` to your local `.env`, then run:
-```bash
-npm run db:migrate-turso
-```
-This copies your existing local `server/data/portfolio.db` records (including your admin user and edits) into Turso without overwriting local files.
+## Deployment on Vercel
 
-### 3. Configure Vercel Blob Storage
-1. Open your project in the **Vercel Dashboard** → **Storage** tab → **Create Database** → **Blob**.
-2. Connect the Blob store to your project (Production, Preview, Development).
-3. Vercel automatically provisions `BLOB_READ_WRITE_TOKEN`.
-
-### 4. Configure Vercel Environment Variables
-In **Vercel Dashboard → Project Settings → Environment Variables**, add:
-- `DATABASE_URL` = `libsql://myportfolio-ibrahim81.aws-ap-south-1.turso.io`
-- `DATABASE_AUTH_TOKEN` = `<your Turso token>`
-- `BLOB_READ_WRITE_TOKEN` = `<your Vercel Blob token>`
-- `SESSION_SECRET` = `<random 64-char hex string>` (e.g. `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
-
-### 5. Test Production Database Connection & Redeploy
-1. Locally test against Turso by placing the env vars in `.env` and visiting `http://localhost:5000/api/health` (`"database": "turso"`).
-2. Commit and push to GitHub (`git push origin main`) to trigger automatic Vercel redeployment (using [vercel.json](vercel.json) and [api/index.js](api/index.js)).
-3. Verify `https://<your-vercel-domain>/api/health` returns `{ "ok": true, "database": "turso", "blobConfigured": true }`.
+1. **Database (Turso):** Ensure `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` (or `DATABASE_URL` / `DATABASE_AUTH_TOKEN`) are configured in Vercel Project Settings. To copy existing local data into Turso safely:
+   ```bash
+   npm run db:migrate-turso
+   ```
+2. **Storage (Vercel Blob):** Create and connect a Blob store in Vercel Storage to provision `BLOB_READ_WRITE_TOKEN`.
+3. **Deploy:** Commit and push to GitHub once approved; Vercel builds with `npm run build` (`dist/`) and routes `/api/*` through [api/index.js](api/index.js) and [vercel.json](vercel.json).
+4. **Verify:** Check `https://<your-domain>/api/health` returns `{ "ok": true, "database": "turso", "blobConfigured": true }`.

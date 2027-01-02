@@ -1,24 +1,16 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  ArrowRight,
-  Cpu,
-  Github,
-  Linkedin,
-  Mail,
-  MapPin,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, MapPin } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
 import { resolveAssetUrl } from '../lib/api.js';
 
 export default function HeroSection() {
   const { portfolio } = usePortfolio();
-  const { profile, social } = portfolio;
+  const { profile, social, projects } = portfolio;
   const roles =
     Array.isArray(profile?.cyclingRoles) && profile.cyclingRoles.length > 0
       ? profile.cyclingRoles
-      : ['AI & ML Engineer', 'Python & Java Developer', 'Hackathon Innovator', 'Problem Solver'];
+      : ['AI & Machine Learning', 'Software Development', 'Hackathon Builder', 'Continuous Learner'];
 
   const [roleIndex, setRoleIndex] = useState(0);
 
@@ -30,142 +22,124 @@ export default function HeroSection() {
   }, [roles.length]);
 
   const photoSrc = resolveAssetUrl(profile?.photoUrl);
+  const heroTitle = profile?.heroTitle || 'Building ideas into intelligent experiences.';
+  const previewProjects = (projects || []).filter((p) => p.published !== false).slice(0, 3);
 
   return (
     <section
       id="top"
-      className="relative mx-auto max-w-6xl px-4 pb-20 pt-14 sm:px-6 sm:pt-20 lg:px-8 lg:pb-28 lg:pt-24"
+      className="relative mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 sm:pt-14 lg:px-8 lg:pb-28 lg:pt-16"
     >
-      <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
-        {/* Left: Editorial Hero Content */}
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, ease: 'easeOut' }}
-          className="lg:col-span-7"
-        >
-          {/* Availability / Academic Pill */}
-          {profile?.availability && (
-            <div
-              className="mb-6 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                background: 'var(--bg-surface)',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{
-                  backgroundColor: 'var(--accent-secondary)',
-                  boxShadow: '0 0 10px var(--accent-secondary)',
-                }}
-              />
-              <span>{profile.availability}</span>
-            </div>
-          )}
+      {/* Top Studio Metadata Strip */}
+      <div
+        className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b pb-4 text-xs sm:mb-14"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
+        <div className="flex items-center gap-2.5">
+          <span
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: 'var(--accent-coral)' }}
+            aria-hidden="true"
+          />
+          <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
+            {profile?.availability || 'B.Tech CSE (AI & ML) · Kuppam Engineering College'}
+          </span>
+        </div>
 
-          {/* Cycling Role Tagline */}
-          <div className="mb-3 flex h-7 items-center gap-2 font-mono text-xs sm:text-sm">
-            <span style={{ color: 'var(--accent-secondary)' }}>&gt;_</span>
+        <div className="flex items-center gap-5">
+          {profile?.location && (
+            <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
+              <MapPin className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+              {profile.location}
+            </span>
+          )}
+          <div className="hidden h-5 items-center font-mono text-xs sm:flex">
             <AnimatePresence mode="wait">
               <motion.span
                 key={roles[roleIndex]}
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.28 }}
-                className="font-medium tracking-wide"
-                style={{ color: 'var(--accent-secondary)' }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.25 }}
+                className="px-2 py-0.5 font-medium"
+                style={{
+                  backgroundColor: 'var(--accent-pale-blue)',
+                  color: '#2457D6',
+                }}
               >
                 {roles[roleIndex]}
               </motion.span>
             </AnimatePresence>
           </div>
+        </div>
+      </div>
 
-          {/* Name */}
+      {/* Asymmetrical Studio Composition */}
+      <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-10">
+        {/* Left: Oversized Editorial Typography */}
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: 'easeOut' }}
+          className="lg:col-span-7"
+        >
+          <div className="mb-4">
+            <p className="font-display text-lg font-bold sm:text-xl" style={{ color: 'var(--text-primary)' }}>
+              {profile?.name || 'S Ibrahim Khaleel'}
+            </p>
+            <p className="mt-0.5 text-sm font-medium" style={{ color: 'var(--accent)' }}>
+              {profile?.headline || 'AI & ML Engineering Student | Aspiring Software Developer'}
+            </p>
+          </div>
+
           <h1
-            className="font-display text-4xl font-bold tracking-tight sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]"
+            className="font-display text-4xl font-bold leading-[1.03] tracking-tight sm:text-6xl lg:text-[4.15rem]"
             style={{ color: 'var(--text-primary)' }}
           >
-            {profile?.name || 'S Ibrahim Khaleel'}
+            {heroTitle.includes('intelligent') ? (
+              <>
+                {heroTitle.split('intelligent')[0]}
+                <span
+                  className="inline-block px-2"
+                  style={{ backgroundColor: 'var(--accent-lime)', color: '#17191C' }}
+                >
+                  intelligent
+                </span>
+                {heroTitle.split('intelligent')[1]}
+              </>
+            ) : (
+              heroTitle
+            )}
           </h1>
 
-          {/* Headline */}
           <p
-            className="mt-3 font-display text-lg font-medium sm:text-xl"
-            style={{ color: 'var(--text-secondary)' }}
-          >
-            {profile?.headline || 'AI & ML Engineer | Developer | Innovator'}
-          </p>
-
-          {/* Introduction */}
-          <p
-            className="mt-5 max-w-2xl text-base leading-relaxed sm:text-[1.0625rem]"
+            className="mt-6 max-w-xl text-base leading-relaxed sm:text-lg"
             style={{ color: 'var(--text-secondary)' }}
           >
             {profile?.intro}
           </p>
 
-          {/* Location */}
-          {profile?.location && (
-            <div
-              className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium"
-              style={{ color: 'var(--text-secondary)' }}
-            >
-              <MapPin className="h-3.5 w-3.5" style={{ color: 'var(--accent-secondary)' }} />
-              <span>{profile.location}</span>
-            </div>
-          )}
-
-          {/* Primary CTAs */}
-          <div className="mt-8 flex flex-wrap items-center gap-3.5">
+          {/* Primary Rectangular Offset Action + Integrated Text Links (NO conventional button row) */}
+          <div className="mt-9 flex flex-col items-start gap-7 sm:flex-row sm:items-end sm:justify-between">
             <a
               href="#projects"
-              className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:brightness-110 active:scale-[0.98]"
-              style={{
-                backgroundColor: 'var(--accent)',
-                boxShadow: '0 8px 28px var(--accent-glow)',
-              }}
+              className="btn-studio-offset group inline-flex items-center gap-3 border-[1.5px] border-[#17191C] px-6 py-3.5 text-sm font-semibold text-white"
+              style={{ backgroundColor: 'var(--accent)' }}
             >
-              Explore My Projects
-              <ArrowRight className="h-4 w-4" />
+              <span>Explore Selected Projects</span>
+              <ArrowDownRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5" />
             </a>
 
-            <a
-              href="#contact"
-              className="inline-flex items-center gap-2 rounded-xl border px-5 py-3 text-sm font-semibold transition-all hover:bg-white/[0.05]"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                background: 'var(--bg-surface)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              Contact Me
-            </a>
-          </div>
-
-          {/* Social Links */}
-          <div className="mt-8 flex items-center gap-3">
-            <span className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-              Connect
-            </span>
-            <div className="h-px w-6" style={{ backgroundColor: 'var(--border-subtle)' }} />
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-5 text-sm font-medium">
               {social?.github && (
                 <a
                   href={social.github}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label="GitHub Profile"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border transition-all hover:-translate-y-0.5"
-                  style={{
-                    borderColor: 'var(--border-subtle)',
-                    background: 'var(--bg-surface)',
-                    color: 'var(--text-secondary)',
-                  }}
+                  className="editorial-link"
+                  style={{ color: 'var(--text-primary)' }}
                 >
-                  <Github className="h-4 w-4" />
+                  GitHub <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               )}
               {social?.linkedin && (
@@ -173,52 +147,53 @@ export default function HeroSection() {
                   href={social.linkedin}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label="LinkedIn Profile"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border transition-all hover:-translate-y-0.5"
-                  style={{
-                    borderColor: 'var(--border-subtle)',
-                    background: 'var(--bg-surface)',
-                    color: 'var(--text-secondary)',
-                  }}
+                  className="editorial-link"
+                  style={{ color: 'var(--text-primary)' }}
                 >
-                  <Linkedin className="h-4 w-4" />
+                  LinkedIn <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               )}
               {social?.email && (
                 <a
                   href={`mailto:${social.email}`}
-                  aria-label="Send Email"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border transition-all hover:-translate-y-0.5"
-                  style={{
-                    borderColor: 'var(--border-subtle)',
-                    background: 'var(--bg-surface)',
-                    color: 'var(--text-secondary)',
-                  }}
+                  className="editorial-link"
+                  style={{ color: 'var(--text-primary)' }}
                 >
-                  <Mail className="h-4 w-4" />
+                  Email <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
               )}
             </div>
           </div>
         </motion.div>
 
-        {/* Right: Profile Frame Card */}
+        {/* Right: Studio Visual Block + Independently Positioned Secondary Contact Action */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, delay: 0.1, ease: 'easeOut' }}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, delay: 0.08, ease: 'easeOut' }}
           className="lg:col-span-5"
         >
-          <div className="relative mx-auto max-w-sm">
+          <div className="relative mx-auto max-w-md lg:ml-auto">
+            {/* Offset Pale Blue Architectural Backdrop */}
             <div
-              className="absolute -inset-3 rounded-3xl opacity-45 blur-2xl"
-              style={{ background: 'var(--accent-glow)' }}
+              className="absolute -right-3 -top-3 bottom-6 left-4 border-[1.5px]"
+              style={{
+                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--accent-pale-blue)',
+              }}
               aria-hidden="true"
             />
 
-            <div className="surface-card relative overflow-hidden rounded-3xl p-4 shadow-2xl">
+            {/* Main Studio Frame */}
+            <div
+              className="relative border-[1.5px] p-4"
+              style={{
+                borderColor: '#17191C',
+                backgroundColor: 'var(--bg-surface)',
+              }}
+            >
               <div
-                className="relative aspect-[4/4.3] overflow-hidden rounded-2xl border"
+                className="relative aspect-[4/4.2] overflow-hidden border"
                 style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
               >
                 {photoSrc ? (
@@ -228,75 +203,85 @@ export default function HeroSection() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-between p-6 text-center">
-                    <div className="flex w-full items-center justify-between font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                      <span>SYS // AI-ML</span>
-                      <span>KEC · B.TECH</span>
+                  <div className="flex h-full w-full flex-col justify-between p-6">
+                    <div className="flex items-center justify-between font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                      <span>B.Tech CSE · AI &amp; ML</span>
+                      <span>KEC</span>
                     </div>
 
-                    <div className="my-auto flex flex-col items-center">
+                    <div className="my-auto">
                       <div
-                        className="mb-4 flex h-24 w-24 items-center justify-center rounded-2xl border shadow-inner"
-                        style={{
-                          borderColor: 'color-mix(in srgb, var(--accent-secondary) 45%, transparent)',
-                          background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
-                        }}
+                        className="inline-flex h-20 w-20 items-center justify-center border-[1.5px] border-[#17191C] font-display text-2xl font-bold"
+                        style={{ backgroundColor: 'var(--accent-lime)', color: '#17191C' }}
                       >
-                        <Cpu className="h-10 w-10" style={{ color: 'var(--accent-secondary)' }} />
-                      </div>
-                      <span className="font-display text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
                         SIK
-                      </span>
-                      <span className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                        Upload profile photo via Admin
-                      </span>
+                      </div>
+                      <p className="mt-4 font-display text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
+                        {profile?.name || 'S Ibrahim Khaleel'}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                        Upload your portrait photo in the Admin Dashboard under Personal Information.
+                      </p>
                     </div>
 
-                    <div className="grid w-full grid-cols-2 gap-2 text-left">
-                      <div className="rounded-xl border px-3 py-2" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
-                        <p className="font-mono text-[10px] uppercase" style={{ color: 'var(--text-secondary)' }}>
-                          Specialization
-                        </p>
-                        <p className="mt-0.5 text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-                          CSE (AI &amp; ML)
-                        </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="border p-2.5" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--accent-mint)' }}>
+                        <p className="font-mono text-[10px] text-[#17191C]/70">Focus</p>
+                        <p className="text-xs font-bold text-[#17191C]">AI &amp; ML Systems</p>
                       </div>
-                      <div className="rounded-xl border px-3 py-2" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
-                        <p className="font-mono text-[10px] uppercase" style={{ color: 'var(--text-secondary)' }}>
-                          Recognition
-                        </p>
-                        <p className="mt-0.5 text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-                          Top 120 · 3rd Prize
-                        </p>
+                      <div className="border p-2.5" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--accent-pale-blue)' }}>
+                        <p className="font-mono text-[10px] text-[#17191C]/70">Projects</p>
+                        <p className="text-xs font-bold text-[#17191C]">Hackathon Built</p>
                       </div>
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* Footer strip inside portrait card */}
-              <div className="mt-3.5 flex items-center justify-between px-1">
-                <div>
-                  <p className="font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                    {profile?.name || 'S Ibrahim Khaleel'}
+              {/* Independently Positioned Secondary CTA (anchored to right corner of visual frame) */}
+              <div className="mt-4 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-display text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+                    Have a problem to solve?
                   </p>
                   <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    Kuppam Engineering College
+                    Open to collaboration &amp; learning
                   </p>
                 </div>
-                <span
-                  className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium"
-                  style={{
-                    borderColor: 'color-mix(in srgb, var(--accent-secondary) 40%, transparent)',
-                    background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
-                    color: 'var(--accent-secondary)',
-                  }}
+
+                <a
+                  href="#contact"
+                  className="group inline-flex shrink-0 items-center gap-2 border-[1.5px] border-[#17191C] px-4 py-2.5 text-xs font-bold transition-colors hover:bg-[#17191C] hover:text-white"
+                  style={{ backgroundColor: 'var(--accent-lime)', color: '#17191C' }}
                 >
-                  <Sparkles className="h-3 w-3" />
-                  AI / ML
-                </span>
+                  <span>Contact</span>
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                </a>
               </div>
             </div>
+
+            {/* Floating Project Reference Strip */}
+            {previewProjects.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {previewProjects.map((proj, idx) => (
+                  <a
+                    key={proj.id}
+                    href="#projects"
+                    className="inline-flex items-center gap-1.5 border px-2.5 py-1 text-xs font-medium transition-colors hover:border-[#17191C]"
+                    style={{
+                      borderColor: 'var(--border-subtle)',
+                      backgroundColor: 'var(--bg-surface)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <span className="font-mono text-[10px]" style={{ color: 'var(--accent-coral)' }}>
+                      0{idx + 1}
+                    </span>
+                    <span className="truncate max-w-[140px]">{proj.title}</span>
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
         </motion.div>
       </div>

@@ -4,7 +4,13 @@ import { deleteAssetRemote, resolveAssetUrl, uploadAssetRemote } from '../../lib
 
 export function AdminCard({ title, subtitle, actions, children }) {
   return (
-    <div className="surface-card rounded-2xl p-5 sm:p-6">
+    <div
+      className="border-[1.5px] p-5 sm:p-6"
+      style={{
+        borderColor: 'var(--border-subtle)',
+        backgroundColor: 'var(--bg-surface)',
+      }}
+    >
       {(title || actions) && (
         <div
           className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b pb-4"
@@ -33,7 +39,7 @@ export function AdminCard({ title, subtitle, actions, children }) {
 export function Field({ label, value, onChange, placeholder, type = 'text', hint }) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+      <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
         {label}
       </label>
       <input
@@ -41,10 +47,10 @@ export function Field({ label, value, onChange, placeholder, type = 'text', hint
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-xl border px-3.5 py-2 text-sm outline-none transition-colors focus:border-[var(--accent)]"
+        className="w-full border-[1.5px] px-3.5 py-2 text-sm outline-none transition-colors focus:border-[var(--accent)]"
         style={{
           borderColor: 'var(--border-subtle)',
-          backgroundColor: 'var(--bg-elevated)',
+          backgroundColor: 'var(--bg-primary)',
           color: 'var(--text-primary)',
         }}
       />
@@ -60,7 +66,7 @@ export function Field({ label, value, onChange, placeholder, type = 'text', hint
 export function TextArea({ label, value, onChange, rows = 3, placeholder }) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+      <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
         {label}
       </label>
       <textarea
@@ -68,10 +74,10 @@ export function TextArea({ label, value, onChange, rows = 3, placeholder }) {
         value={value ?? ''}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full resize-y rounded-xl border px-3.5 py-2 text-sm outline-none transition-colors focus:border-[var(--accent)]"
+        className="w-full resize-y border-[1.5px] px-3.5 py-2 text-sm outline-none transition-colors focus:border-[var(--accent)]"
         style={{
           borderColor: 'var(--border-subtle)',
-          backgroundColor: 'var(--bg-elevated)',
+          backgroundColor: 'var(--bg-primary)',
           color: 'var(--text-primary)',
         }}
       />
@@ -82,21 +88,17 @@ export function TextArea({ label, value, onChange, rows = 3, placeholder }) {
 export function ItemCrudToolbar({ title, onSave, onDelete, saving, extraActions }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="font-mono text-xs font-semibold" style={{ color: 'var(--accent-secondary)' }}>
+      <span className="font-mono text-xs font-bold" style={{ color: 'var(--accent)' }}>
         {title}
       </span>
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {extraActions}
         {onSave && (
           <button
             type="button"
             onClick={onSave}
             disabled={saving}
-            className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors hover:bg-white/[0.05] disabled:opacity-50"
-            style={{
-              borderColor: 'color-mix(in srgb, var(--accent-secondary) 45%, transparent)',
-              color: 'var(--accent-secondary)',
-            }}
+            className="inline-flex items-center gap-1 border border-[#17191C] bg-[var(--accent-lime)] px-2.5 py-1 text-[11px] font-bold text-[#17191C] transition-colors hover:bg-[#17191C] hover:text-white disabled:opacity-50"
             title="Save item directly to database"
           >
             <Save className="h-3 w-3" />
@@ -106,7 +108,7 @@ export function ItemCrudToolbar({ title, onSave, onDelete, saving, extraActions 
         <button
           type="button"
           onClick={onDelete}
-          className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-400 hover:bg-rose-500/20"
+          className="border border-rose-600/40 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-600 hover:text-white"
           title="Delete item"
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -123,6 +125,7 @@ export function FileUploadControl({
   currentName,
   onUploaded,
   onClear,
+  onError,
 }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -140,7 +143,9 @@ export function FileUploadControl({
         deleteAssetRemote(previousUrl).catch(() => {});
       }
     } catch (err) {
-      setError(err.message || 'Upload failed.');
+      const msg = err.message || 'Upload failed.';
+      setError(msg);
+      if (onError) onError(msg);
     } finally {
       setUploading(false);
       e.target.value = '';
@@ -156,20 +161,19 @@ export function FileUploadControl({
 
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+      <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
         {label}
       </label>
       <div className="flex flex-wrap items-center gap-2.5">
         <label
-          className="inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors hover:bg-white/[0.05]"
+          className="inline-flex cursor-pointer items-center gap-2 border-[1.5px] border-[#17191C] px-3.5 py-2 text-xs font-bold transition-colors hover:bg-[#17191C] hover:text-white"
           style={{
-            borderColor: 'color-mix(in srgb, var(--accent-secondary) 45%, transparent)',
-            background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
-            color: 'var(--accent-secondary)',
+            backgroundColor: 'var(--accent-pale-blue)',
+            color: '#17191C',
           }}
         >
           <Upload className="h-3.5 w-3.5" />
-          {uploading ? 'Uploading...' : currentUrl ? 'Replace File' : 'Upload File'}
+          {uploading ? 'Uploading...' : currentUrl ? 'Replace File' : 'Choose Photo or PDF'}
           <input type="file" accept={accept} onChange={handleFile} className="hidden" disabled={uploading} />
         </label>
 
@@ -177,7 +181,7 @@ export function FileUploadControl({
           <button
             type="button"
             onClick={handleRemove}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+            className="inline-flex items-center gap-1.5 border border-rose-600/40 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-600 hover:text-white"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Remove
@@ -190,7 +194,7 @@ export function FileUploadControl({
           </span>
         )}
       </div>
-      {error && <p className="mt-1.5 text-xs text-rose-400">{error}</p>}
+      {error && <p className="mt-1.5 text-xs font-medium text-rose-600">{error}</p>}
     </div>
   );
 }

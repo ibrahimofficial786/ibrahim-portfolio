@@ -142,6 +142,7 @@ export async function ensureDatabaseReady() {
           id INTEGER PRIMARY KEY CHECK (id = 1),
           name TEXT NOT NULL,
           headline TEXT NOT NULL,
+          hero_title TEXT NOT NULL DEFAULT 'Building ideas into intelligent experiences.',
           intro TEXT NOT NULL,
           cycling_roles TEXT NOT NULL DEFAULT '[]',
           location TEXT NOT NULL DEFAULT '',
@@ -166,7 +167,9 @@ export async function ensureDatabaseReady() {
           id TEXT PRIMARY KEY,
           name TEXT NOT NULL,
           category TEXT NOT NULL DEFAULT 'Programming',
-          proficiency INTEGER NOT NULL DEFAULT 70,
+          proficiency INTEGER NOT NULL DEFAULT 75,
+          proficiency_label TEXT NOT NULL DEFAULT '',
+          description TEXT NOT NULL DEFAULT '',
           sort_order INTEGER NOT NULL DEFAULT 0,
           created_at TEXT NOT NULL DEFAULT '',
           updated_at TEXT NOT NULL DEFAULT ''
@@ -198,8 +201,10 @@ export async function ensureDatabaseReady() {
           date TEXT NOT NULL DEFAULT '',
           description TEXT NOT NULL DEFAULT '',
           category TEXT NOT NULL DEFAULT '',
+          image_url TEXT NOT NULL DEFAULT '',
           certificate_url TEXT NOT NULL DEFAULT '',
           certificate_type TEXT NOT NULL DEFAULT '',
+          supporting_link TEXT NOT NULL DEFAULT '',
           sort_order INTEGER NOT NULL DEFAULT 0,
           created_at TEXT NOT NULL,
           updated_at TEXT NOT NULL
@@ -210,10 +215,13 @@ export async function ensureDatabaseReady() {
           title TEXT NOT NULL,
           issuer TEXT NOT NULL DEFAULT '',
           date TEXT NOT NULL DEFAULT '',
+          description TEXT NOT NULL DEFAULT '',
+          credential_id TEXT NOT NULL DEFAULT '',
           credential_url TEXT NOT NULL DEFAULT '',
           file_url TEXT NOT NULL DEFAULT '',
           file_type TEXT NOT NULL DEFAULT '',
           file_name TEXT NOT NULL DEFAULT '',
+          published INTEGER NOT NULL DEFAULT 1,
           sort_order INTEGER NOT NULL DEFAULT 0,
           created_at TEXT NOT NULL,
           updated_at TEXT NOT NULL
@@ -240,17 +248,21 @@ export async function ensureDatabaseReady() {
           linkedin TEXT NOT NULL DEFAULT '',
           website TEXT NOT NULL DEFAULT '',
           x TEXT NOT NULL DEFAULT '',
+          custom_links TEXT NOT NULL DEFAULT '[]',
           updated_at TEXT NOT NULL
         );
 
         CREATE TABLE IF NOT EXISTS website_settings (
           id INTEGER PRIMARY KEY CHECK (id = 1),
-          mode TEXT NOT NULL DEFAULT 'dark',
-          accent_preset TEXT NOT NULL DEFAULT 'royal',
-          custom_accent TEXT NOT NULL DEFAULT '#2563EB',
+          mode TEXT NOT NULL DEFAULT 'light',
+          accent_preset TEXT NOT NULL DEFAULT 'cobalt',
+          custom_accent TEXT NOT NULL DEFAULT '#2457D6',
           use_custom_accent INTEGER NOT NULL DEFAULT 0,
           enable_animated_bg INTEGER NOT NULL DEFAULT 1,
           glass_intensity TEXT NOT NULL DEFAULT 'subtle',
+          seo_title TEXT NOT NULL DEFAULT '',
+          seo_description TEXT NOT NULL DEFAULT '',
+          seo_keywords TEXT NOT NULL DEFAULT '',
           updated_at TEXT NOT NULL
         );
 
@@ -272,39 +284,30 @@ export async function ensureDatabaseReady() {
         );
       `);
 
-      // Forward-compatible column migrations on existing local SQLite DBs
+      // Forward-compatible column migrations on existing Turso / SQLite DBs
+      await addColumnIfMissing(
+        client,
+        'personal_info',
+        'hero_title',
+        "TEXT NOT NULL DEFAULT 'Building ideas into intelligent experiences.'"
+      );
       await addColumnIfMissing(client, 'personal_info', 'created_at', "TEXT NOT NULL DEFAULT ''");
       await addColumnIfMissing(client, 'about_highlights', 'personal_id', 'INTEGER NOT NULL DEFAULT 1');
+      await addColumnIfMissing(client, 'skills', 'proficiency_label', "TEXT NOT NULL DEFAULT ''");
+      await addColumnIfMissing(client, 'skills', 'description', "TEXT NOT NULL DEFAULT ''");
       await addColumnIfMissing(client, 'skills', 'created_at', "TEXT NOT NULL DEFAULT ''");
       await addColumnIfMissing(client, 'skills', 'updated_at', "TEXT NOT NULL DEFAULT ''");
       await addColumnIfMissing(client, 'projects', 'category', "TEXT NOT NULL DEFAULT 'AI & ML'");
       await addColumnIfMissing(client, 'projects', 'published', 'INTEGER NOT NULL DEFAULT 1');
-
-      // Migrate legacy theme_settings -> website_settings if present
-      const legacyThemeTable = await client.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='theme_settings'"
-      );
-      const wsExisting = await client.execute('SELECT id FROM website_settings WHERE id = 1');
-      if (legacyThemeTable.rows.length > 0 && wsExisting.rows.length === 0) {
-        const oldRow = await client.execute('SELECT * FROM theme_settings WHERE id = 1');
-        if (oldRow.rows.length > 0) {
-          const r = oldRow.rows[0];
-          await client.execute({
-            sql: `INSERT INTO website_settings (
-              id, mode, accent_preset, custom_accent, use_custom_accent, enable_animated_bg, glass_intensity, updated_at
-            ) VALUES (1, ?, ?, ?, ?, ?, ?, ?)`,
-            args: [
-              r.mode || 'dark',
-              r.accent_preset === 'indigo' ? 'royal' : r.accent_preset || 'royal',
-              r.custom_accent || '#2563EB',
-              Number(r.use_custom_accent || 0),
-              Number(r.enable_animated_bg ?? 1),
-              r.glass_intensity || 'subtle',
-              r.updated_at || new Date().toISOString(),
-            ],
-          });
-        }
-      }
+      await addColumnIfMissing(client, 'achievements', 'image_url', "TEXT NOT NULL DEFAULT ''");
+      await addColumnIfMissing(client, 'achievements', 'supporting_link', "TEXT NOT NULL DEFAULT ''");
+      await addColumnIfMissing(client, 'certifications', 'description', "TEXT NOT NULL DEFAULT ''");
+      await addColumnIfMissing(client, 'certifications', 'credential_id', "TEXT NOT NULL DEFAULT ''");
+      await addColumnIfMissing(client, 'certifications', 'published', 'INTEGER NOT NULL DEFAULT 1');
+      await addColumnIfMissing(client, 'social_links', 'custom_links', "TEXT NOT NULL DEFAULT '[]'");
+      await addColumnIfMissing(client, 'website_settings', 'seo_title', "TEXT NOT NULL DEFAULT ''");
+      await addColumnIfMissing(client, 'website_settings', 'seo_description', "TEXT NOT NULL DEFAULT ''");
+      await addColumnIfMissing(client, 'website_settings', 'seo_keywords', "TEXT NOT NULL DEFAULT ''");
 
       // Seed initial portfolio if personal_info is empty
       const existingPersonal = await client.execute('SELECT id FROM personal_info WHERE id = 1');
@@ -312,11 +315,41 @@ export async function ensureDatabaseReady() {
         await writeFullPortfolioToTables(structuredClone(DEFAULT_PORTFOLIO));
       }
 
-      // Ensure migration version recorded
-      await client.execute({
-        sql: 'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)',
-        args: ['002_turso_midnight_luxury', new Date().toISOString()],
+      // One-time migration 003: adopt Light Editorial Studio palette without overwriting user content
+      const mig003 = await client.execute({
+        sql: 'SELECT version FROM schema_migrations WHERE version = ?',
+        args: ['003_light_editorial_studio'],
       });
+      if (mig003.rows.length === 0) {
+        const now = new Date().toISOString();
+        await client.execute({
+          sql: `UPDATE website_settings SET
+            mode = 'light',
+            accent_preset = 'cobalt',
+            custom_accent = '#2457D6',
+            seo_title = CASE WHEN seo_title = '' THEN ? ELSE seo_title END,
+            seo_description = CASE WHEN seo_description = '' THEN ? ELSE seo_description END,
+            seo_keywords = CASE WHEN seo_keywords = '' THEN ? ELSE seo_keywords END,
+            updated_at = ?
+           WHERE id = 1`,
+          args: [
+            DEFAULT_PORTFOLIO.theme.seoTitle,
+            DEFAULT_PORTFOLIO.theme.seoDescription,
+            DEFAULT_PORTFOLIO.theme.seoKeywords,
+            now,
+          ],
+        });
+        await client.execute({
+          sql: `UPDATE personal_info SET
+            hero_title = CASE WHEN hero_title = '' THEN ? ELSE hero_title END
+           WHERE id = 1`,
+          args: [DEFAULT_PORTFOLIO.profile.heroTitle],
+        });
+        await client.execute({
+          sql: 'INSERT OR IGNORE INTO schema_migrations (version, applied_at) VALUES (?, ?)',
+          args: ['003_light_editorial_studio', now],
+        });
+      }
 
       // Optional env admin bootstrap
       const envUser = process.env.ADMIN_USERNAME?.trim();
@@ -352,12 +385,13 @@ async function writeFullPortfolioToTables(portfolioData) {
   const statements = [
     {
       sql: `INSERT INTO personal_info (
-        id, name, headline, intro, cycling_roles, location, availability,
+        id, name, headline, hero_title, intro, cycling_roles, location, availability,
         photo_url, about_heading, about_paragraphs, created_at, updated_at
-      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         name = excluded.name,
         headline = excluded.headline,
+        hero_title = excluded.hero_title,
         intro = excluded.intro,
         cycling_roles = excluded.cycling_roles,
         location = excluded.location,
@@ -369,6 +403,7 @@ async function writeFullPortfolioToTables(portfolioData) {
       args: [
         profile.name || 'S Ibrahim Khaleel',
         profile.headline || '',
+        profile.heroTitle || DEFAULT_PORTFOLIO.profile.heroTitle,
         profile.intro || '',
         JSON.stringify(profile.cyclingRoles || []),
         profile.location || '',
@@ -387,12 +422,16 @@ async function writeFullPortfolioToTables(portfolioData) {
     })),
     { sql: 'DELETE FROM skills', args: [] },
     ...(portfolioData.skills || []).map((s, idx) => ({
-      sql: 'INSERT INTO skills (id, name, category, proficiency, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      sql: `INSERT INTO skills (
+        id, name, category, proficiency, proficiency_label, description, sort_order, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
         s.id || `sk-${idx + 1}`,
         s.name || '',
         s.category || 'Programming',
-        Math.max(0, Math.min(100, Number(s.proficiency) || 0)),
+        Math.max(0, Math.min(100, Number(s.proficiency) || 75)),
+        s.proficiencyLabel || '',
+        s.description || '',
         idx,
         now,
         now,
@@ -427,8 +466,8 @@ async function writeFullPortfolioToTables(portfolioData) {
     ...(portfolioData.achievements || []).map((a, idx) => ({
       sql: `INSERT INTO achievements (
         id, title, organization, date, description, category,
-        certificate_url, certificate_type, sort_order, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        image_url, certificate_url, certificate_type, supporting_link, sort_order, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
         a.id || `ach-${idx + 1}`,
         a.title || '',
@@ -436,8 +475,10 @@ async function writeFullPortfolioToTables(portfolioData) {
         a.date || '',
         a.description || '',
         a.category || '',
+        a.imageUrl || '',
         a.certificateUrl || '',
         a.certificateType || '',
+        a.supportingLink || '',
         idx,
         now,
         now,
@@ -446,18 +487,21 @@ async function writeFullPortfolioToTables(portfolioData) {
     { sql: 'DELETE FROM certifications', args: [] },
     ...(portfolioData.certifications || []).map((c, idx) => ({
       sql: `INSERT INTO certifications (
-        id, title, issuer, date, credential_url, file_url, file_type, file_name,
-        sort_order, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id, title, issuer, date, description, credential_id, credential_url,
+        file_url, file_type, file_name, published, sort_order, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
         c.id || `cert-${idx + 1}`,
         c.title || '',
         c.issuer || '',
         c.date || '',
+        c.description || '',
+        c.credentialId || '',
         c.credentialUrl || '',
         c.fileUrl || '',
         c.fileType || '',
         c.fileName || '',
+        c.published === false ? 0 : 1,
         idx,
         now,
         now,
@@ -484,14 +528,15 @@ async function writeFullPortfolioToTables(portfolioData) {
       ],
     })),
     {
-      sql: `INSERT INTO social_links (id, email, github, linkedin, website, x, updated_at)
-       VALUES (1, ?, ?, ?, ?, ?, ?)
+      sql: `INSERT INTO social_links (id, email, github, linkedin, website, x, custom_links, updated_at)
+       VALUES (1, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          email = excluded.email,
          github = excluded.github,
          linkedin = excluded.linkedin,
          website = excluded.website,
          x = excluded.x,
+         custom_links = excluded.custom_links,
          updated_at = excluded.updated_at`,
       args: [
         social.email || '',
@@ -499,13 +544,15 @@ async function writeFullPortfolioToTables(portfolioData) {
         social.linkedin || '',
         social.website || '',
         social.x || '',
+        JSON.stringify(social.customLinks || []),
         now,
       ],
     },
     {
       sql: `INSERT INTO website_settings (
-        id, mode, accent_preset, custom_accent, use_custom_accent, enable_animated_bg, glass_intensity, updated_at
-      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+        id, mode, accent_preset, custom_accent, use_custom_accent, enable_animated_bg,
+        glass_intensity, seo_title, seo_description, seo_keywords, updated_at
+      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         mode = excluded.mode,
         accent_preset = excluded.accent_preset,
@@ -513,14 +560,20 @@ async function writeFullPortfolioToTables(portfolioData) {
         use_custom_accent = excluded.use_custom_accent,
         enable_animated_bg = excluded.enable_animated_bg,
         glass_intensity = excluded.glass_intensity,
+        seo_title = excluded.seo_title,
+        seo_description = excluded.seo_description,
+        seo_keywords = excluded.seo_keywords,
         updated_at = excluded.updated_at`,
       args: [
-        theme.mode || 'dark',
-        theme.accentPreset || 'royal',
-        theme.customAccent || '#2563EB',
+        theme.mode || 'light',
+        theme.accentPreset || 'cobalt',
+        theme.customAccent || '#2457D6',
         theme.useCustomAccent ? 1 : 0,
         theme.enableAnimatedBg === false ? 0 : 1,
         theme.glassIntensity || 'subtle',
+        theme.seoTitle || DEFAULT_PORTFOLIO.theme.seoTitle,
+        theme.seoDescription || DEFAULT_PORTFOLIO.theme.seoDescription,
+        theme.seoKeywords || DEFAULT_PORTFOLIO.theme.seoKeywords,
         now,
       ],
     },
@@ -555,6 +608,8 @@ function mapSkillRow(r) {
     name: r.name,
     category: r.category,
     proficiency: Number(r.proficiency),
+    proficiencyLabel: r.proficiency_label || '',
+    description: r.description || '',
   };
 }
 
@@ -566,8 +621,10 @@ function mapAchievementRow(r) {
     date: r.date || '',
     description: r.description || '',
     category: r.category || '',
+    imageUrl: r.image_url || '',
     certificateUrl: r.certificate_url || '',
     certificateType: r.certificate_type || '',
+    supportingLink: r.supporting_link || '',
   };
 }
 
@@ -577,10 +634,14 @@ function mapCertificationRow(r) {
     title: r.title,
     issuer: r.issuer || '',
     date: r.date || '',
+    description: r.description || '',
+    credentialId: r.credential_id || '',
     credentialUrl: r.credential_url || '',
     fileUrl: r.file_url || '',
     fileType: r.file_type || '',
     fileName: r.file_name || '',
+    published: r.published === undefined ? true : Boolean(r.published),
+    createdAt: r.created_at || '',
   };
 }
 
@@ -622,6 +683,7 @@ export async function getPortfolio() {
       ? {
           name: pRow.name,
           headline: pRow.headline,
+          heroTitle: pRow.hero_title || DEFAULT_PORTFOLIO.profile.heroTitle,
           intro: pRow.intro,
           cyclingRoles: safeJsonParse(pRow.cycling_roles, []),
           location: pRow.location || '',
@@ -651,16 +713,20 @@ export async function getPortfolio() {
           linkedin: socRow.linkedin || '',
           website: socRow.website || '',
           x: socRow.x || '',
+          customLinks: safeJsonParse(socRow.custom_links || '[]', []),
         }
       : structuredClone(DEFAULT_PORTFOLIO.social),
     theme: wsRow
       ? {
-          mode: wsRow.mode,
-          accentPreset: wsRow.accent_preset,
-          customAccent: wsRow.custom_accent,
+          mode: wsRow.mode || 'light',
+          accentPreset: wsRow.accent_preset || 'cobalt',
+          customAccent: wsRow.custom_accent || '#2457D6',
           useCustomAccent: Boolean(wsRow.use_custom_accent),
           enableAnimatedBg: Boolean(wsRow.enable_animated_bg),
-          glassIntensity: wsRow.glass_intensity,
+          glassIntensity: wsRow.glass_intensity || 'subtle',
+          seoTitle: wsRow.seo_title || DEFAULT_PORTFOLIO.theme.seoTitle,
+          seoDescription: wsRow.seo_description || DEFAULT_PORTFOLIO.theme.seoDescription,
+          seoKeywords: wsRow.seo_keywords || DEFAULT_PORTFOLIO.theme.seoKeywords,
         }
       : structuredClone(DEFAULT_PORTFOLIO.theme),
   };
@@ -695,12 +761,13 @@ export async function updateProfileAndAbout({ profile, about }) {
   const statements = [
     {
       sql: `UPDATE personal_info SET
-        name = ?, headline = ?, intro = ?, cycling_roles = ?, location = ?,
+        name = ?, headline = ?, hero_title = ?, intro = ?, cycling_roles = ?, location = ?,
         availability = ?, photo_url = ?, about_heading = ?, about_paragraphs = ?, updated_at = ?
        WHERE id = 1`,
       args: [
         profile.name,
         profile.headline,
+        profile.heroTitle || DEFAULT_PORTFOLIO.profile.heroTitle,
         profile.intro,
         JSON.stringify(profile.cyclingRoles || []),
         profile.location || '',
@@ -736,8 +803,18 @@ export async function updateSocialLinks(social) {
   const client = await getClient();
   const now = new Date().toISOString();
   await client.execute({
-    sql: 'UPDATE social_links SET email = ?, github = ?, linkedin = ?, website = ?, x = ?, updated_at = ? WHERE id = 1',
-    args: [social.email, social.github, social.linkedin, social.website, social.x, now],
+    sql: `UPDATE social_links SET
+      email = ?, github = ?, linkedin = ?, website = ?, x = ?, custom_links = ?, updated_at = ?
+     WHERE id = 1`,
+    args: [
+      social.email,
+      social.github,
+      social.linkedin,
+      social.website,
+      social.x,
+      JSON.stringify(social.customLinks || []),
+      now,
+    ],
   });
   return getSocialLinks();
 }
@@ -753,7 +830,8 @@ export async function updateThemeSettings(theme) {
   await client.execute({
     sql: `UPDATE website_settings SET
       mode = ?, accent_preset = ?, custom_accent = ?, use_custom_accent = ?,
-      enable_animated_bg = ?, glass_intensity = ?, updated_at = ?
+      enable_animated_bg = ?, glass_intensity = ?, seo_title = ?, seo_description = ?,
+      seo_keywords = ?, updated_at = ?
      WHERE id = 1`,
     args: [
       theme.mode,
@@ -762,13 +840,16 @@ export async function updateThemeSettings(theme) {
       theme.useCustomAccent ? 1 : 0,
       theme.enableAnimatedBg ? 1 : 0,
       theme.glassIntensity,
+      theme.seoTitle || '',
+      theme.seoDescription || '',
+      theme.seoKeywords || '',
       now,
     ],
   });
   return getThemeSettings();
 }
 
-// Skills CRUD
+// Skills CRUD & Reorder
 export async function listSkills() {
   await ensureDatabaseReady();
   const res = await (await getClient()).execute('SELECT * FROM skills ORDER BY sort_order ASC');
@@ -782,8 +863,20 @@ export async function createSkill(skill) {
   const maxRes = await client.execute('SELECT COALESCE(MAX(sort_order), -1) as m FROM skills');
   const maxOrder = Number(maxRes.rows[0]?.m ?? -1);
   await client.execute({
-    sql: 'INSERT INTO skills (id, name, category, proficiency, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    args: [skill.id, skill.name, skill.category, skill.proficiency, maxOrder + 1, now, now],
+    sql: `INSERT INTO skills (
+      id, name, category, proficiency, proficiency_label, description, sort_order, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [
+      skill.id,
+      skill.name,
+      skill.category,
+      skill.proficiency,
+      skill.proficiencyLabel || '',
+      skill.description || '',
+      maxOrder + 1,
+      now,
+      now,
+    ],
   });
   const rowRes = await client.execute({ sql: 'SELECT * FROM skills WHERE id = ?', args: [skill.id] });
   return mapSkillRow(rowRes.rows[0]);
@@ -794,8 +887,18 @@ export async function updateSkill(id, skill) {
   const client = await getClient();
   const now = new Date().toISOString();
   const res = await client.execute({
-    sql: 'UPDATE skills SET name = ?, category = ?, proficiency = ?, updated_at = ? WHERE id = ?',
-    args: [skill.name, skill.category, skill.proficiency, now, id],
+    sql: `UPDATE skills SET
+      name = ?, category = ?, proficiency = ?, proficiency_label = ?, description = ?, updated_at = ?
+     WHERE id = ?`,
+    args: [
+      skill.name,
+      skill.category,
+      skill.proficiency,
+      skill.proficiencyLabel || '',
+      skill.description || '',
+      now,
+      id,
+    ],
   });
   if (res.rowsAffected === 0) return null;
   const rowRes = await client.execute({ sql: 'SELECT * FROM skills WHERE id = ?', args: [id] });
@@ -806,6 +909,20 @@ export async function deleteSkill(id) {
   await ensureDatabaseReady();
   const res = await (await getClient()).execute({ sql: 'DELETE FROM skills WHERE id = ?', args: [id] });
   return res.rowsAffected > 0;
+}
+
+export async function reorderSkills(orderedIds) {
+  await ensureDatabaseReady();
+  const client = await getClient();
+  const now = new Date().toISOString();
+  const stmts = orderedIds.map((id, idx) => ({
+    sql: 'UPDATE skills SET sort_order = ?, updated_at = ? WHERE id = ?',
+    args: [idx, now, String(id)],
+  }));
+  if (stmts.length > 0) {
+    await client.batch(stmts, 'write');
+  }
+  return listSkills();
 }
 
 // Projects CRUD & Reorder
@@ -916,8 +1033,8 @@ export async function createAchievement(ach) {
   await client.execute({
     sql: `INSERT INTO achievements (
       id, title, organization, date, description, category,
-      certificate_url, certificate_type, sort_order, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      image_url, certificate_url, certificate_type, supporting_link, sort_order, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [
       ach.id,
       ach.title,
@@ -925,8 +1042,10 @@ export async function createAchievement(ach) {
       ach.date,
       ach.description,
       ach.category,
+      ach.imageUrl || '',
       ach.certificateUrl,
       ach.certificateType,
+      ach.supportingLink || '',
       minOrder - 1,
       now,
       now,
@@ -943,7 +1062,7 @@ export async function updateAchievement(id, ach) {
   const res = await client.execute({
     sql: `UPDATE achievements SET
       title = ?, organization = ?, date = ?, description = ?, category = ?,
-      certificate_url = ?, certificate_type = ?, updated_at = ?
+      image_url = ?, certificate_url = ?, certificate_type = ?, supporting_link = ?, updated_at = ?
      WHERE id = ?`,
     args: [
       ach.title,
@@ -951,8 +1070,10 @@ export async function updateAchievement(id, ach) {
       ach.date,
       ach.description,
       ach.category,
+      ach.imageUrl || '',
       ach.certificateUrl,
       ach.certificateType,
+      ach.supportingLink || '',
       now,
       id,
     ],
@@ -968,7 +1089,7 @@ export async function deleteAchievement(id) {
   return res.rowsAffected > 0;
 }
 
-// Certifications CRUD
+// Certifications CRUD & Reorder
 export async function listCertifications() {
   await ensureDatabaseReady();
   const res = await (await getClient()).execute('SELECT * FROM certifications ORDER BY sort_order ASC');
@@ -983,18 +1104,21 @@ export async function createCertification(cert) {
   const minOrder = Number(minRes.rows[0]?.m ?? 1);
   await client.execute({
     sql: `INSERT INTO certifications (
-      id, title, issuer, date, credential_url, file_url, file_type, file_name,
-      sort_order, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id, title, issuer, date, description, credential_id, credential_url,
+      file_url, file_type, file_name, published, sort_order, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [
       cert.id,
       cert.title,
       cert.issuer,
       cert.date,
+      cert.description || '',
+      cert.credentialId || '',
       cert.credentialUrl,
       cert.fileUrl,
       cert.fileType,
       cert.fileName,
+      cert.published === false ? 0 : 1,
       minOrder - 1,
       now,
       now,
@@ -1010,17 +1134,20 @@ export async function updateCertification(id, cert) {
   const now = new Date().toISOString();
   const res = await client.execute({
     sql: `UPDATE certifications SET
-      title = ?, issuer = ?, date = ?, credential_url = ?,
-      file_url = ?, file_type = ?, file_name = ?, updated_at = ?
+      title = ?, issuer = ?, date = ?, description = ?, credential_id = ?, credential_url = ?,
+      file_url = ?, file_type = ?, file_name = ?, published = ?, updated_at = ?
      WHERE id = ?`,
     args: [
       cert.title,
       cert.issuer,
       cert.date,
+      cert.description || '',
+      cert.credentialId || '',
       cert.credentialUrl,
       cert.fileUrl,
       cert.fileType,
       cert.fileName,
+      cert.published === false ? 0 : 1,
       now,
       id,
     ],
@@ -1034,6 +1161,20 @@ export async function deleteCertification(id) {
   await ensureDatabaseReady();
   const res = await (await getClient()).execute({ sql: 'DELETE FROM certifications WHERE id = ?', args: [id] });
   return res.rowsAffected > 0;
+}
+
+export async function reorderCertifications(orderedIds) {
+  await ensureDatabaseReady();
+  const client = await getClient();
+  const now = new Date().toISOString();
+  const stmts = orderedIds.map((id, idx) => ({
+    sql: 'UPDATE certifications SET sort_order = ?, updated_at = ? WHERE id = ?',
+    args: [idx, now, String(id)],
+  }));
+  if (stmts.length > 0) {
+    await client.batch(stmts, 'write');
+  }
+  return listCertifications();
 }
 
 // Education CRUD

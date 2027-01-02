@@ -41,11 +41,11 @@ const TABS = [
   { id: 'skills', label: 'Skills Management', icon: Cpu },
   { id: 'projects', label: 'Project Management', icon: FolderGit2 },
   { id: 'achievements', label: 'Achievement Management', icon: Trophy },
-  { id: 'certifications', label: 'Certification Management', icon: Award },
+  { id: 'certifications', label: 'Certificate Management', icon: Award },
   { id: 'education', label: 'Education Management', icon: GraduationCap },
-  { id: 'social', label: 'Social Media Links', icon: Share2 },
+  { id: 'social', label: 'Social Links', icon: Share2 },
   { id: 'inbox', label: 'Contact Messages', icon: Inbox },
-  { id: 'settings', label: 'Website Settings', icon: Palette },
+  { id: 'settings', label: 'Website & SEO Settings', icon: Palette },
 ];
 
 export default function AdminDashboardPage() {
@@ -61,6 +61,8 @@ export default function AdminDashboardPage() {
     crudUpdate,
     crudDelete,
     reorderProjects,
+    reorderSkills,
+    reorderCertifications,
     resetPortfolio,
     updatedAt,
   } = usePortfolio();
@@ -171,10 +173,10 @@ export default function AdminDashboardPage() {
   }
 
   const stats = [
-    { label: 'Projects', value: draft.projects?.length || 0 },
-    { label: 'Skills', value: draft.skills?.length || 0 },
-    { label: 'Achievements', value: draft.achievements?.length || 0 },
-    { label: 'Certifications', value: draft.certifications?.length || 0 },
+    { label: 'Projects', value: draft.projects?.length || 0, bg: 'var(--accent-pale-blue)' },
+    { label: 'Skills', value: draft.skills?.length || 0, bg: 'var(--accent-lime)' },
+    { label: 'Achievements', value: draft.achievements?.length || 0, bg: 'var(--accent-mint)' },
+    { label: 'Certificates', value: draft.certifications?.length || 0, bg: 'var(--bg-surface)' },
   ];
 
   return (
@@ -182,14 +184,14 @@ export default function AdminDashboardPage() {
       {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r-[1.5px] transition-transform duration-200 lg:static lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         style={{
@@ -202,14 +204,14 @@ export default function AdminDashboardPage() {
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-wider" style={{ color: 'var(--accent-secondary)' }}>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
               S Ibrahim Khaleel
             </p>
             <p className="font-display text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-              Admin Dashboard
+              Admin Studio
             </p>
           </div>
-          <button type="button" onClick={() => setSidebarOpen(false)} className="rounded-lg p-1 lg:hidden">
+          <button type="button" onClick={() => setSidebarOpen(false)} className="p-1 lg:hidden">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -226,10 +228,11 @@ export default function AdminDashboardPage() {
                   setActiveTab(tab.id);
                   setSidebarOpen(false);
                 }}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors"
+                className="flex w-full items-center gap-2.5 border px-3 py-2 text-left text-xs font-semibold transition-colors"
                 style={{
-                  background: active ? 'color-mix(in srgb, var(--accent) 16%, transparent)' : 'transparent',
-                  color: active ? 'var(--accent-secondary)' : 'var(--text-secondary)',
+                  borderColor: active ? '#17191C' : 'transparent',
+                  backgroundColor: active ? 'var(--accent-lime)' : 'transparent',
+                  color: active ? '#17191C' : 'var(--text-secondary)',
                 }}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -242,15 +245,15 @@ export default function AdminDashboardPage() {
         <div className="border-t p-4 text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="mb-3 flex items-center justify-between">
             <span style={{ color: 'var(--text-secondary)' }}>Signed in as</span>
-            <span className="font-mono font-semibold" style={{ color: 'var(--text-primary)' }}>
+            <span className="font-mono font-bold" style={{ color: 'var(--text-primary)' }}>
               {adminUser}
             </span>
           </div>
           <div className="flex flex-col gap-2">
             <Link
               to="/"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium hover:bg-white/[0.04]"
-              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+              className="inline-flex items-center justify-center gap-1.5 border border-[#17191C] px-3 py-2 text-xs font-semibold hover:bg-[#17191C] hover:text-white"
+              style={{ color: 'var(--text-primary)' }}
             >
               <ExternalLink className="h-3.5 w-3.5" />
               View Live Portfolio
@@ -258,7 +261,7 @@ export default function AdminDashboardPage() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+              className="inline-flex items-center justify-center gap-1.5 border border-rose-600/40 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-600 hover:text-white"
             >
               <LogOut className="h-3.5 w-3.5" />
               Sign Out
@@ -280,7 +283,7 @@ export default function AdminDashboardPage() {
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="rounded-lg border p-2 lg:hidden"
+              className="border p-2 lg:hidden"
               style={{ borderColor: 'var(--border-subtle)' }}
               aria-label="Open menu"
             >
@@ -292,7 +295,7 @@ export default function AdminDashboardPage() {
               </h1>
               <p className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
                 {backendConnected
-                  ? 'Connected to hosted libSQL / SQLite database'
+                  ? 'Connected to Turso / SQLite persistent database'
                   : 'Database API disconnected'}
               </p>
             </div>
@@ -300,7 +303,7 @@ export default function AdminDashboardPage() {
 
           <div className="flex items-center gap-3">
             {hasChanges && (
-              <span className="hidden rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] text-amber-300 sm:inline-block">
+              <span className="hidden border border-amber-700 bg-amber-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-900 sm:inline-block">
                 Unsaved changes
               </span>
             )}
@@ -308,11 +311,8 @@ export default function AdminDashboardPage() {
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-lg transition-all hover:brightness-110 disabled:opacity-60"
-              style={{
-                backgroundColor: 'var(--accent)',
-                boxShadow: '0 6px 20px var(--accent-glow)',
-              }}
+              className="btn-studio-offset inline-flex items-center gap-2 border-[1.5px] border-[#17191C] px-4 py-2 text-xs font-bold text-white disabled:opacity-60"
+              style={{ backgroundColor: 'var(--accent)' }}
             >
               <Save className="h-3.5 w-3.5" />
               {saving ? 'Saving...' : 'Save Changes'}
@@ -323,10 +323,10 @@ export default function AdminDashboardPage() {
         {toast && (
           <div className="fixed bottom-5 right-5 z-50">
             <div
-              className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-medium shadow-2xl ${
+              className={`flex items-center gap-2 border-[1.5px] border-[#17191C] px-4 py-3 text-xs font-bold shadow-[4px_4px_0px_#17191C] ${
                 toast.type === 'error'
-                  ? 'border-rose-500/40 bg-rose-950/90 text-rose-200'
-                  : 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200'
+                  ? 'bg-rose-100 text-rose-900'
+                  : 'bg-[#D8EF9B] text-[#17191C]'
               }`}
             >
               <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -340,26 +340,31 @@ export default function AdminDashboardPage() {
             <div className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {stats.map((s) => (
-                  <div key={s.label} className="surface-card rounded-2xl p-5">
-                    <p className="font-mono text-xs uppercase" style={{ color: 'var(--text-secondary)' }}>
+                  <div
+                    key={s.label}
+                    className="border-[1.5px] border-[#17191C] p-5"
+                    style={{ backgroundColor: s.bg, color: '#17191C' }}
+                  >
+                    <p className="font-mono text-xs font-semibold uppercase opacity-75">
                       {s.label}
                     </p>
-                    <p className="mt-2 font-display text-3xl font-bold" style={{ color: 'var(--text-primary)' }}>
-                      {s.value}
-                    </p>
+                    <p className="mt-2 font-display text-3xl font-bold">{s.value}</p>
                   </div>
                 ))}
               </div>
 
-              <div className="surface-card rounded-2xl p-6">
+              <div
+                className="border-[1.5px] p-6"
+                style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)' }}
+              >
                 <h2 className="font-display text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
                   Welcome, {draft.profile?.name || 'S Ibrahim Khaleel'}
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  All portfolio sections, uploaded media URLs, and visitor inquiries are backed by your persistent SQLite / Turso database. Use the sidebar to manage each section or click <strong>Save Changes</strong> to commit updates.
+                  Manage every section of your portfolio, upload real certificate photos and PDFs, reorder projects and skills, and review contact messages. Changes persist directly to Turso / SQLite and Vercel Blob / local uploads.
                 </p>
                 {updatedAt && (
-                  <p className="mt-3 font-mono text-xs" style={{ color: 'var(--accent-secondary)' }}>
+                  <p className="mt-3 font-mono text-xs font-semibold" style={{ color: 'var(--accent)' }}>
                     Last saved: {new Date(updatedAt).toLocaleString()}
                   </p>
                 )}
@@ -372,8 +377,8 @@ export default function AdminDashboardPage() {
                         key={tabId}
                         type="button"
                         onClick={() => setActiveTab(tabId)}
-                        className="rounded-xl border px-3.5 py-2 text-xs font-medium hover:bg-white/[0.04]"
-                        style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+                        className="border border-[#17191C] px-3.5 py-2 text-xs font-semibold hover:bg-[#17191C] hover:text-white"
+                        style={{ color: 'var(--text-primary)' }}
                       >
                         {tab?.label}
                       </button>
@@ -387,7 +392,13 @@ export default function AdminDashboardPage() {
           {activeTab === 'profile' && <ProfileEditor draft={draft} setDraft={setDraft} />}
           {activeTab === 'about' && <AboutEditor draft={draft} setDraft={setDraft} />}
           {activeTab === 'skills' && (
-            <SkillsEditor draft={draft} setDraft={setDraft} crud={crud} onToast={showToast} />
+            <SkillsEditor
+              draft={draft}
+              setDraft={setDraft}
+              crud={crud}
+              onReorderSkills={reorderSkills}
+              onToast={showToast}
+            />
           )}
           {activeTab === 'projects' && (
             <ProjectsEditor
@@ -402,7 +413,13 @@ export default function AdminDashboardPage() {
             <AchievementsEditor draft={draft} setDraft={setDraft} crud={crud} onToast={showToast} />
           )}
           {activeTab === 'certifications' && (
-            <CertificationsEditor draft={draft} setDraft={setDraft} crud={crud} onToast={showToast} />
+            <CertificationsEditor
+              draft={draft}
+              setDraft={setDraft}
+              crud={crud}
+              onReorderCertifications={reorderCertifications}
+              onToast={showToast}
+            />
           )}
           {activeTab === 'education' && (
             <EducationEditor draft={draft} setDraft={setDraft} crud={crud} onToast={showToast} />

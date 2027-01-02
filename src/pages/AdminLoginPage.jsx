@@ -96,27 +96,29 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-md">
         <Link
           to="/"
-          className="mb-6 inline-flex items-center gap-2 text-xs font-medium transition-colors hover:underline"
-          style={{ color: 'var(--text-secondary)' }}
+          className="mb-6 inline-flex items-center gap-2 text-xs font-semibold transition-colors hover:underline"
+          style={{ color: 'var(--text-primary)' }}
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to S Ibrahim Khaleel Portfolio
         </Link>
 
-        <div className="surface-card rounded-3xl p-7 shadow-2xl sm:p-8">
+        <div
+          className="border-[1.5px] border-[#17191C] p-7 shadow-[6px_6px_0px_#17191C] sm:p-8"
+          style={{ backgroundColor: 'var(--bg-surface)' }}
+        >
           <div className="mb-6 flex items-center gap-3">
             <div
-              className="flex h-11 w-11 items-center justify-center rounded-xl border"
+              className="flex h-11 w-11 items-center justify-center border border-[#17191C]"
               style={{
-                borderColor: 'color-mix(in srgb, var(--accent-secondary) 45%, transparent)',
-                background: 'color-mix(in srgb, var(--accent) 14%, transparent)',
-                color: 'var(--accent-secondary)',
+                backgroundColor: 'var(--accent-lime)',
+                color: '#17191C',
               }}
             >
               {needsSetup ? <UserPlus className="h-5 w-5" /> : <ShieldCheck className="h-5 w-5" />}
             </div>
             <div>
-              <p className="font-mono text-[11px] uppercase tracking-wider" style={{ color: 'var(--accent-secondary)' }}>
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
                 S Ibrahim Khaleel // CMS
               </p>
               <h1 className="font-display text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -138,23 +140,20 @@ export default function AdminLoginPage() {
             </div>
           ) : !backendUp ? (
             <div className="space-y-4">
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-200">
-                <div className="mb-1.5 flex items-center gap-2 font-semibold text-amber-300">
-                  <AlertTriangle className="h-4 w-4" />
+              <div className="border border-[#FF7657] bg-[#FF7657]/12 p-4 text-xs leading-relaxed text-[#17191C]">
+                <div className="mb-1.5 flex items-center gap-2 font-bold">
+                  <AlertTriangle className="h-4 w-4 text-[#E05336]" />
                   Backend &amp; Database Connection Required
                 </div>
                 <p>
-                  Admin authentication and edits require the backend API connected to your Turso / SQLite database. Locally, start the full stack with{' '}
-                  <code className="rounded bg-black/30 px-1.5 py-0.5">npm run dev</code>; on Vercel, verify{' '}
-                  <code className="rounded bg-black/30 px-1.5 py-0.5">DATABASE_URL</code>,{' '}
-                  <code className="rounded bg-black/30 px-1.5 py-0.5">DATABASE_AUTH_TOKEN</code>, and{' '}
-                  <code className="rounded bg-black/30 px-1.5 py-0.5">SESSION_SECRET</code>.
+                  Admin authentication and edits require the backend API connected to your database. Locally, start the full stack with{' '}
+                  <code className="border border-[#17191C]/20 bg-white px-1.5 py-0.5">npm run dev</code>; on Vercel, verify your database and session environment variables in Project Settings.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="w-full rounded-xl px-4 py-3 text-sm font-semibold text-white transition-all hover:brightness-110"
+                className="btn-studio-offset w-full border-[1.5px] border-[#17191C] px-4 py-3 text-sm font-semibold text-white"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
                 Retry Connection
@@ -164,11 +163,11 @@ export default function AdminLoginPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               {needsSetup && (
                 <p
-                  className="rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed"
+                  className="border px-3.5 py-2.5 text-xs leading-relaxed"
                   style={{
-                    borderColor: 'color-mix(in srgb, var(--accent-secondary) 40%, transparent)',
-                    background: 'color-mix(in srgb, var(--accent) 10%, transparent)',
-                    color: 'var(--text-primary)',
+                    borderColor: 'var(--border-subtle)',
+                    backgroundColor: 'var(--accent-pale-blue)',
+                    color: '#17191C',
                   }}
                 >
                   First-time setup: create your private admin credentials. Passwords are salted and hashed with scrypt inside the database—never stored in frontend code.
@@ -176,7 +175,7 @@ export default function AdminLoginPage() {
               )}
 
               <div>
-                <label htmlFor="admin-user" className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                <label htmlFor="admin-user" className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
                   Username
                 </label>
                 <input
@@ -187,17 +186,17 @@ export default function AdminLoginPage() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="admin"
-                  className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
+                  className="w-full border-[1.5px] px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
                   style={{
                     borderColor: 'var(--border-subtle)',
-                    backgroundColor: 'var(--bg-elevated)',
+                    backgroundColor: 'var(--bg-primary)',
                     color: 'var(--text-primary)',
                   }}
                 />
               </div>
 
               <div>
-                <label htmlFor="admin-pass" className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                <label htmlFor="admin-pass" className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
                   Password
                 </label>
                 <input
@@ -208,10 +207,10 @@ export default function AdminLoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
-                  className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
+                  className="w-full border-[1.5px] px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
                   style={{
                     borderColor: 'var(--border-subtle)',
-                    backgroundColor: 'var(--bg-elevated)',
+                    backgroundColor: 'var(--bg-primary)',
                     color: 'var(--text-primary)',
                   }}
                 />
@@ -219,7 +218,7 @@ export default function AdminLoginPage() {
 
               {needsSetup && (
                 <div>
-                  <label htmlFor="admin-pass-confirm" className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                  <label htmlFor="admin-pass-confirm" className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
                     Confirm Password
                   </label>
                   <input
@@ -230,10 +229,10 @@ export default function AdminLoginPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Repeat password"
-                    className="w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
+                    className="w-full border-[1.5px] px-3.5 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
                     style={{
                       borderColor: 'var(--border-subtle)',
-                      backgroundColor: 'var(--bg-elevated)',
+                      backgroundColor: 'var(--bg-primary)',
                       color: 'var(--text-primary)',
                     }}
                   />
@@ -241,7 +240,7 @@ export default function AdminLoginPage() {
               )}
 
               {error && (
-                <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300">
+                <div className="border border-rose-600 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800">
                   {error}
                 </div>
               )}
@@ -249,11 +248,8 @@ export default function AdminLoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:brightness-110 disabled:opacity-60"
-                style={{
-                  backgroundColor: 'var(--accent)',
-                  boxShadow: '0 8px 24px var(--accent-glow)',
-                }}
+                className="btn-studio-offset inline-flex w-full items-center justify-center gap-2 border-[1.5px] border-[#17191C] px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
+                style={{ backgroundColor: 'var(--accent)' }}
               >
                 {needsSetup ? <KeyRound className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
                 {submitting

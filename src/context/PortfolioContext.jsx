@@ -4,7 +4,9 @@ import {
   createResourceItem,
   deleteResourceItem,
   fetchPortfolio,
+  reorderCertificationsRemote,
   reorderProjectsRemote,
+  reorderSkillsRemote,
   resetPortfolioRemote,
   savePortfolioRemote,
   updateProfileRemote,
@@ -17,30 +19,43 @@ const PortfolioContext = createContext(null);
 
 function hexToRgba(hex, alpha) {
   const clean = hex.replace('#', '');
-  if (clean.length !== 6) return `rgba(37, 99, 235, ${alpha})`;
+  if (clean.length !== 6) return `rgba(36, 87, 214, ${alpha})`;
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-function applyThemeVariables(theme = DEFAULT_PORTFOLIO.theme) {
+function applyThemeAndSeo(theme = DEFAULT_PORTFOLIO.theme) {
   const root = document.documentElement;
   const preset = THEME_PRESETS.find((p) => p.id === theme.accentPreset) || THEME_PRESETS[0];
   const accent = theme.useCustomAccent && theme.customAccent ? theme.customAccent : preset.accent;
   const accentSecondary = theme.useCustomAccent ? accent : preset.accentSecondary;
-  const glow = theme.useCustomAccent ? hexToRgba(accent, 0.22) : preset.glow;
+  const glow = theme.useCustomAccent ? hexToRgba(accent, 0.14) : preset.glow;
 
   root.style.setProperty('--accent', accent);
   root.style.setProperty('--accent-secondary', accentSecondary);
   root.style.setProperty('--accent-glow', glow);
 
-  if (theme.mode === 'light') {
-    root.classList.remove('dark');
-    root.classList.add('theme-light');
-  } else {
+  if (theme.mode === 'dark') {
     root.classList.add('dark');
     root.classList.remove('theme-light');
+  } else {
+    root.classList.remove('dark');
+    root.classList.add('theme-light');
+  }
+
+  // Apply editable SEO metadata dynamically
+  if (theme.seoTitle) {
+    document.title = theme.seoTitle;
+  }
+  const descMeta = document.querySelector('meta[name="description"]');
+  if (descMeta && theme.seoDescription) {
+    descMeta.setAttribute('content', theme.seoDescription);
+  }
+  const kwMeta = document.querySelector('meta[name="keywords"]');
+  if (kwMeta && theme.seoKeywords) {
+    kwMeta.setAttribute('content', theme.seoKeywords);
   }
 }
 
@@ -56,7 +71,7 @@ export function PortfolioProvider({ children }) {
     setPortfolio(result.portfolio);
     setBackendConnected(result.backendConnected);
     setUpdatedAt(result.updatedAt);
-    applyThemeVariables(result.portfolio?.theme);
+    applyThemeAndSeo(result.portfolio?.theme);
     setLoading(false);
   }, []);
 
@@ -65,7 +80,7 @@ export function PortfolioProvider({ children }) {
   }, [refresh]);
 
   useEffect(() => {
-    applyThemeVariables(portfolio?.theme);
+    applyThemeAndSeo(portfolio?.theme);
   }, [portfolio?.theme]);
 
   const updatePortfolio = useCallback(async (nextPortfolio) => {
@@ -141,6 +156,22 @@ export function PortfolioProvider({ children }) {
     return res;
   }, []);
 
+  const reorderSkills = useCallback(async (nextSkills) => {
+    const orderedIds = nextSkills.map((s) => s.id);
+    const res = await reorderSkillsRemote(orderedIds);
+    setPortfolio((prev) => ({ ...prev, skills: res.skills || nextSkills }));
+    setUpdatedAt(new Date().toISOString());
+    return res;
+  }, []);
+
+  const reorderCertifications = useCallback(async (nextCerts) => {
+    const orderedIds = nextCerts.map((c) => c.id);
+    const res = await reorderCertificationsRemote(orderedIds);
+    setPortfolio((prev) => ({ ...prev, certifications: res.certifications || nextCerts }));
+    setUpdatedAt(new Date().toISOString());
+    return res;
+  }, []);
+
   const resetPortfolio = useCallback(async () => {
     const res = await resetPortfolioRemote();
     setPortfolio(res.portfolio);
@@ -165,6 +196,8 @@ export function PortfolioProvider({ children }) {
         crudUpdate,
         crudDelete,
         reorderProjects,
+        reorderSkills,
+        reorderCertifications,
         resetPortfolio,
       }}
     >

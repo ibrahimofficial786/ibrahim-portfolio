@@ -26,13 +26,14 @@ export function validateProfilePayload(body = {}) {
 
   const name = cleanStr(profile.name, 120);
   const headline = cleanStr(profile.headline, 200);
+  const heroTitle = cleanStr(profile.heroTitle, 240);
   const intro = cleanStr(profile.intro, 2000);
 
   if (name.length < 2) {
     return { error: 'Display name must be at least 2 characters.' };
   }
   if (headline.length < 2) {
-    return { error: 'Professional headline must be at least 2 characters.' };
+    return { error: 'Professional identity / headline must be at least 2 characters.' };
   }
 
   const photoUrl = cleanStr(profile.photoUrl, 1000);
@@ -62,6 +63,7 @@ export function validateProfilePayload(body = {}) {
       profile: {
         name,
         headline,
+        heroTitle: heroTitle || 'Building ideas into intelligent experiences.',
         intro,
         cyclingRoles,
         location: cleanStr(profile.location, 160),
@@ -80,7 +82,9 @@ export function validateProfilePayload(body = {}) {
 export function validateSkillPayload(body = {}) {
   const name = cleanStr(body.name, 100);
   const category = cleanStr(body.category, 80) || 'Programming';
-  const proficiency = Number(body.proficiency);
+  const proficiency = body.proficiency === undefined ? 75 : Number(body.proficiency);
+  const proficiencyLabel = cleanStr(body.proficiencyLabel, 120);
+  const description = cleanStr(body.description, 400);
 
   if (name.length < 1) return { error: 'Skill name is required.' };
   if (!Number.isFinite(proficiency) || proficiency < 0 || proficiency > 100) {
@@ -93,6 +97,8 @@ export function validateSkillPayload(body = {}) {
       name,
       category,
       proficiency: Math.round(proficiency),
+      proficiencyLabel,
+      description,
     },
   };
 }
@@ -139,8 +145,10 @@ export function validateAchievementPayload(body = {}) {
   if (title.length < 2) return { error: 'Achievement title is required.' };
 
   const certificateUrl = cleanStr(body.certificateUrl, 1000);
-  if (!isSafeUrlOrPath(certificateUrl)) {
-    return { error: 'Invalid certificate URL.' };
+  const imageUrl = cleanStr(body.imageUrl, 1000);
+  const supportingLink = cleanStr(body.supportingLink, 500);
+  if (!isSafeUrlOrPath(certificateUrl) || !isSafeUrlOrPath(imageUrl) || !isSafeUrlOrPath(supportingLink)) {
+    return { error: 'Invalid achievement image, certificate, or supporting link URL.' };
   }
 
   return {
@@ -151,8 +159,10 @@ export function validateAchievementPayload(body = {}) {
       date: cleanStr(body.date, 60),
       description: cleanStr(body.description, 2000),
       category: cleanStr(body.category, 100),
+      imageUrl,
       certificateUrl,
       certificateType: cleanStr(body.certificateType, 100),
+      supportingLink,
     },
   };
 }
@@ -173,10 +183,13 @@ export function validateCertificationPayload(body = {}) {
       title,
       issuer: cleanStr(body.issuer, 200),
       date: cleanStr(body.date, 60),
+      description: cleanStr(body.description, 1200),
+      credentialId: cleanStr(body.credentialId, 120),
       credentialUrl,
       fileUrl,
       fileType: cleanStr(body.fileType, 100),
       fileName: cleanStr(body.fileName, 200),
+      published: body.published !== false,
     },
   };
 }
@@ -221,17 +234,28 @@ export function validateSocialPayload(body = {}) {
     return { error: 'Social links must be valid http(s) URLs.' };
   }
 
+  const customLinks = Array.isArray(body.customLinks)
+    ? body.customLinks
+        .map((item) => ({
+          id: cleanStr(item.id, 80) || makeId('soc'),
+          platform: cleanStr(item.platform, 80),
+          url: cleanStr(item.url, 400),
+          visible: item.visible !== false,
+        }))
+        .filter((item) => item.platform && isSafeUrlOrPath(item.url))
+    : [];
+
   return {
-    data: { email, github, linkedin, website, x },
+    data: { email, github, linkedin, website, x, customLinks },
   };
 }
 
 export function validateThemePayload(body = {}) {
-  const mode = body.mode === 'light' ? 'light' : 'dark';
-  const accentPreset = cleanStr(body.accentPreset, 40) || 'royal';
+  const mode = body.mode === 'dark' ? 'dark' : 'light';
+  const accentPreset = cleanStr(body.accentPreset, 40) || 'cobalt';
   const customAccent = /^#[0-9a-fA-F]{6}$/.test(String(body.customAccent || ''))
     ? String(body.customAccent)
-    : '#2563EB';
+    : '#2457D6';
 
   return {
     data: {
@@ -241,6 +265,9 @@ export function validateThemePayload(body = {}) {
       useCustomAccent: Boolean(body.useCustomAccent),
       enableAnimatedBg: body.enableAnimatedBg !== false,
       glassIntensity: cleanStr(body.glassIntensity, 40) || 'subtle',
+      seoTitle: cleanStr(body.seoTitle, 180),
+      seoDescription: cleanStr(body.seoDescription, 400),
+      seoKeywords: cleanStr(body.seoKeywords, 400),
     },
   };
 }

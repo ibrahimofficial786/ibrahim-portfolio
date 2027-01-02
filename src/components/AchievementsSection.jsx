@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, Eye, Trophy } from 'lucide-react';
+import { ArrowUpRight, Eye } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
+import { resolveAssetUrl } from '../lib/api.js';
 import MediaPreviewModal from './MediaPreviewModal.jsx';
 
 export default function AchievementsSection() {
@@ -12,130 +13,134 @@ export default function AchievementsSection() {
   return (
     <section id="achievements" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.12 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.45 }}
       >
-        <div className="mb-12 flex items-center gap-3">
-          <span
-            className="flex h-8 w-8 items-center justify-center rounded-lg border"
-            style={{
-              borderColor: 'color-mix(in srgb, var(--accent) 40%, transparent)',
-              background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
-              color: 'var(--accent-secondary)',
-            }}
-          >
-            <Trophy className="h-4 w-4" />
-          </span>
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-xs uppercase tracking-widest" style={{ color: 'var(--accent-secondary)' }}>
-              04 // Recognition
+            <p className="font-mono text-xs font-medium" style={{ color: 'var(--accent)' }}>
+              05 / Recognition
             </p>
-            <h2 className="font-display text-2xl font-bold sm:text-3xl" style={{ color: 'var(--text-primary)' }}>
-              Achievements &amp; Milestones
+            <h2 className="mt-1 font-display text-3xl font-bold sm:text-4xl" style={{ color: 'var(--text-primary)' }}>
+              Achievements &amp; Hackathons
             </h2>
           </div>
+          <span className="font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+            Verified entries
+          </span>
         </div>
 
-        {/* Timeline */}
-        <div className="relative pl-6 sm:pl-8">
-          {/* Vertical Spine */}
-          <div
-            className="absolute bottom-2 left-2.5 top-2 w-px sm:left-3"
-            style={{
-              background:
-                'linear-gradient(to bottom, var(--accent), color-mix(in srgb, var(--accent) 20%, transparent))',
-            }}
-            aria-hidden="true"
-          />
-
-          <div className="space-y-6">
-            {achievements.map((item, idx) => (
+        {/* Editorial Recognition Ledger */}
+        <div className="border-t-[1.5px]" style={{ borderColor: '#17191C' }}>
+          {achievements.map((item, idx) => {
+            const mediaUrl = item.certificateUrl || item.imageUrl;
+            return (
               <motion.div
                 key={item.id}
-                initial={{ opacity: 0, x: -12 }}
-                whileInView={{ opacity: 1, x: 0 }}
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: Math.min(idx * 0.06, 0.25) }}
-                className="relative"
+                transition={{ duration: 0.35, delay: Math.min(idx * 0.05, 0.2) }}
+                className="grid gap-4 border-b py-7 sm:grid-cols-12 sm:items-start sm:gap-6"
+                style={{ borderColor: 'var(--border-subtle)' }}
               >
-                {/* Timeline Dot */}
-                <span
-                  className="absolute -left-[22px] top-6 flex h-4 w-4 items-center justify-center rounded-full border-2 sm:-left-[27px]"
-                  style={{
-                    borderColor: 'var(--accent)',
-                    backgroundColor: 'var(--bg-primary)',
-                    boxShadow: '0 0 12px var(--accent-glow)',
-                  }}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: 'var(--accent-secondary)' }} />
-                </span>
-
-                <div className="surface-card rounded-2xl p-5 sm:p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {item.category && (
-                          <span
-                            className="rounded-md px-2 py-0.5 font-mono text-[11px] font-medium"
-                            style={{
-                              background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
-                              color: 'var(--accent-secondary)',
-                            }}
-                          >
-                            {item.category}
-                          </span>
-                        )}
-                        {item.date && (
-                          <span
-                            className="inline-flex items-center gap-1 font-mono text-xs"
-                            style={{ color: 'var(--text-secondary)' }}
-                          >
-                            <Calendar className="h-3 w-3" />
-                            {item.date}
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="mt-2 font-display text-lg font-bold sm:text-xl" style={{ color: 'var(--text-primary)' }}>
-                        {item.title}
-                      </h3>
-                      {item.organization && (
-                        <p className="mt-0.5 text-xs font-medium sm:text-sm" style={{ color: 'var(--accent-secondary)' }}>
-                          {item.organization}
-                        </p>
-                      )}
-                    </div>
-
-                    {item.certificateUrl && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPreviewItem({
-                            title: item.title,
-                            subtitle: item.organization,
-                            url: item.certificateUrl,
-                            type: item.certificateType,
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-white/[0.05]"
-                        style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-                      >
-                        <Eye className="h-3.5 w-3.5" style={{ color: 'var(--accent-secondary)' }} />
-                        View Certificate
-                      </button>
+                {/* Index & Date */}
+                <div className="flex items-center gap-4 sm:col-span-3">
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#17191C] font-mono text-xs font-bold text-[#17191C]"
+                    style={{ backgroundColor: idx % 2 === 0 ? 'var(--accent-lime)' : 'var(--accent-coral)' }}
+                  >
+                    0{idx + 1}
+                  </span>
+                  <div>
+                    <p className="font-mono text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+                      {item.date || '—'}
+                    </p>
+                    {item.category && (
+                      <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                        {item.category}
+                      </p>
                     )}
                   </div>
+                </div>
 
+                {/* Main Title & Description */}
+                <div className="sm:col-span-6">
+                  <h3 className="font-display text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
+                    {item.title}
+                  </h3>
+                  {item.organization && (
+                    <p className="mt-1 text-sm font-semibold" style={{ color: 'var(--accent)' }}>
+                      {item.organization}
+                    </p>
+                  )}
                   {item.description && (
-                    <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                    <p className="mt-2.5 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                       {item.description}
                     </p>
                   )}
                 </div>
+
+                {/* Optional Image / Certificate / Supporting Link */}
+                <div className="flex flex-wrap items-center gap-3 sm:col-span-3 sm:justify-end">
+                  {item.imageUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewItem({
+                          title: item.title,
+                          subtitle: item.organization,
+                          url: item.imageUrl,
+                          type: 'image/*',
+                        })
+                      }
+                      className="h-14 w-20 overflow-hidden border border-[#17191C] bg-white"
+                    >
+                      <img
+                        src={resolveAssetUrl(item.imageUrl)}
+                        alt={item.title}
+                        loading="lazy"
+                        className="h-full w-full object-contain"
+                      />
+                    </button>
+                  )}
+
+                  {mediaUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewItem({
+                          title: item.title,
+                          subtitle: item.organization,
+                          url: mediaUrl,
+                          type: item.certificateType,
+                        })
+                      }
+                      className="editorial-link text-xs font-bold"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      View Proof
+                    </button>
+                  )}
+
+                  {item.supportingLink && (
+                    <a
+                      href={item.supportingLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="editorial-link text-xs font-bold"
+                      style={{ color: 'var(--accent)' }}
+                    >
+                      Link <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
               </motion.div>
-            ))}
-          </div>
+            );
+          })}
         </div>
       </motion.div>
 

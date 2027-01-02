@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Cpu } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
 
-function getProficiencyLabel(score) {
-  if (score >= 85) return 'Strong';
-  if (score >= 75) return 'Proficient';
-  if (score >= 60) return 'Intermediate';
-  return 'Foundational';
-}
+const BAND_PALETTES = [
+  { bg: 'var(--accent-pale-blue)', ink: '#17191C', tagBg: '#FFFFFF' },
+  { bg: 'var(--bg-surface)', ink: 'var(--text-primary)', tagBg: 'var(--bg-elevated)' },
+  { bg: 'var(--accent-lime)', ink: '#17191C', tagBg: '#FFFFFF' },
+  { bg: 'var(--accent-mint)', ink: '#17191C', tagBg: '#FFFFFF' },
+];
 
 export default function SkillsSection() {
   const { portfolio } = usePortfolio();
@@ -16,47 +15,41 @@ export default function SkillsSection() {
   const [activeCategory, setActiveCategory] = useState('All');
 
   const categories = useMemo(() => {
-    const cats = Array.from(new Set(skills.map((s) => s.category || 'General')));
+    const cats = Array.from(new Set(skills.map((s) => s.category || 'Programming')));
     return ['All', ...cats];
   }, [skills]);
 
-  const filtered = useMemo(() => {
-    if (activeCategory === 'All') return skills;
-    return skills.filter((s) => (s.category || 'General') === activeCategory);
+  const grouped = useMemo(() => {
+    const map = new Map();
+    skills.forEach((s) => {
+      const cat = s.category || 'Programming';
+      if (activeCategory !== 'All' && cat !== activeCategory) return;
+      if (!map.has(cat)) map.set(cat, []);
+      map.get(cat).push(s);
+    });
+    return Array.from(map.entries());
   }, [skills, activeCategory]);
 
   return (
     <section id="skills" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.15 }}
-        transition={{ duration: 0.5 }}
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{ duration: 0.45 }}
       >
-        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="flex items-center gap-3">
-            <span
-              className="flex h-8 w-8 items-center justify-center rounded-lg border"
-              style={{
-                borderColor: 'color-mix(in srgb, var(--accent) 40%, transparent)',
-                background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
-                color: 'var(--accent-secondary)',
-              }}
-            >
-              <Cpu className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="font-mono text-xs uppercase tracking-widest" style={{ color: 'var(--accent-secondary)' }}>
-                02 // Technical Skills
-              </p>
-              <h2 className="font-display text-2xl font-bold sm:text-3xl" style={{ color: 'var(--text-primary)' }}>
-                Core Stack &amp; Capabilities
-              </h2>
-            </div>
+        <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div>
+            <p className="font-mono text-xs font-medium" style={{ color: 'var(--accent)' }}>
+              03 / Technical Skills
+            </p>
+            <h2 className="mt-1 font-display text-3xl font-bold sm:text-4xl" style={{ color: 'var(--text-primary)' }}>
+              Languages, Web, AI &amp; Tooling
+            </h2>
           </div>
 
-          {/* Category Filter */}
-          <div className="flex flex-wrap gap-1.5">
+          {/* Minimal Underline Category Filter */}
+          <div className="flex flex-wrap gap-4 border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
             {categories.map((cat) => {
               const selected = activeCategory === cat;
               return (
@@ -64,78 +57,69 @@ export default function SkillsSection() {
                   key={cat}
                   type="button"
                   onClick={() => setActiveCategory(cat)}
-                  className="rounded-lg border px-3 py-1.5 text-xs font-medium transition-all"
+                  className="relative pb-1 text-xs font-semibold transition-colors"
                   style={{
-                    borderColor: selected
-                      ? 'color-mix(in srgb, var(--accent) 55%, transparent)'
-                      : 'var(--border-subtle)',
-                    background: selected
-                      ? 'color-mix(in srgb, var(--accent) 16%, transparent)'
-                      : 'var(--bg-surface)',
-                    color: selected ? 'var(--accent-secondary)' : 'var(--text-secondary)',
+                    color: selected ? 'var(--text-primary)' : 'var(--text-secondary)',
                   }}
                 >
                   {cat}
+                  {selected && (
+                    <span
+                      className="absolute inset-x-0 -bottom-[9px] h-[2px]"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    />
+                  )}
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((skill, idx) => {
-            const pct = Math.max(5, Math.min(100, Number(skill.proficiency) || 0));
+        {/* Typographic Color-Coded Studio Bands (No Misleading Proficiency Bars) */}
+        <div className="grid gap-6 md:grid-cols-2">
+          {grouped.map(([category, items], groupIdx) => {
+            const palette = BAND_PALETTES[groupIdx % BAND_PALETTES.length];
             return (
-              <motion.div
-                key={skill.id}
-                initial={{ opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: Math.min(idx * 0.04, 0.3) }}
-                className="surface-card rounded-2xl p-5"
+              <div
+                key={category}
+                className="border-[1.5px] p-6 sm:p-7"
+                style={{
+                  borderColor: '#17191C',
+                  backgroundColor: palette.bg,
+                  color: palette.ink,
+                }}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-display text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-                      {skill.name}
-                    </h3>
-                    <span className="font-mono text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                      {skill.category || 'General'}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span
-                      className="inline-block rounded-md px-2 py-0.5 font-mono text-[11px] font-medium"
-                      style={{
-                        background: 'color-mix(in srgb, var(--accent) 12%, transparent)',
-                        color: 'var(--accent-secondary)',
-                      }}
-                    >
-                      {pct}%
-                    </span>
-                    <p className="mt-0.5 text-[10px]" style={{ color: 'var(--text-secondary)' }}>
-                      {getProficiencyLabel(pct)}
-                    </p>
-                  </div>
+                <div className="mb-5 flex items-center justify-between border-b border-current/15 pb-3">
+                  <h3 className="font-display text-xl font-bold">{category}</h3>
+                  <span className="font-mono text-xs opacity-75">0{groupIdx + 1}</span>
                 </div>
 
-                {/* Progress Bar */}
-                <div
-                  className="mt-4 h-1.5 w-full overflow-hidden rounded-full"
-                  style={{ backgroundColor: 'var(--bg-elevated)' }}
-                >
-                  <motion.div
-                    initial={{ width: 0 }}
-                    whileInView={{ width: `${pct}%` }}
-                    viewport={{ once: true }}
-                    transition={{ duration: 0.7, ease: 'easeOut' }}
-                    className="h-full rounded-full"
-                    style={{
-                      background: 'linear-gradient(90deg, var(--accent), var(--accent-secondary))',
-                    }}
-                  />
+                <div className="space-y-4">
+                  {items.map((skill) => (
+                    <div
+                      key={skill.id}
+                      className="flex flex-col gap-1 border-b border-current/10 pb-3 last:border-b-0 last:pb-0"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-display text-lg font-bold tracking-tight">
+                          {skill.name}
+                        </span>
+                        {skill.proficiencyLabel && (
+                          <span
+                            className="border border-current/20 px-2 py-0.5 font-mono text-[11px] font-medium"
+                            style={{ backgroundColor: palette.tagBg }}
+                          >
+                            {skill.proficiencyLabel}
+                          </span>
+                        )}
+                      </div>
+                      {skill.description && (
+                        <p className="text-xs leading-relaxed opacity-80">{skill.description}</p>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              </motion.div>
+              </div>
             );
           })}
         </div>

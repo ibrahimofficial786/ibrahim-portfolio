@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
 
 export default function Footer() {
@@ -7,40 +7,35 @@ export default function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t py-10" style={{ borderColor: 'var(--border-subtle)' }}>
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8">
-        <div className="text-center sm:text-left">
-          <p className="font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+    <footer className="border-t-[1.5px] py-10" style={{ borderColor: '#17191C', backgroundColor: 'var(--bg-surface)' }}>
+      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+        <div>
+          <p className="font-display text-base font-bold" style={{ color: 'var(--text-primary)' }}>
             {portfolio?.profile?.name || 'S Ibrahim Khaleel'}
           </p>
-          <p className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
-            © {year} · S Ibrahim Khaleel · B.Tech CSE (AI &amp; ML)
+          <p className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
+            © {year} · Kuppam Engineering College · Built with React, Turso/SQLite &amp; Vercel Blob.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-xs" style={{ color: 'var(--text-secondary)' }}>
-          <a href="#top" className="hover:underline">
+        <div className="flex flex-wrap items-center gap-5 text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+          <a href="#top" className="editorial-link">
             Home
           </a>
-          <a href="#projects" className="hover:underline">
+          <a href="#projects" className="editorial-link">
             Projects
           </a>
-          <a href="#achievements" className="hover:underline">
-            Achievements
+          <a href="#certifications" className="editorial-link">
+            Certificates
           </a>
-          <a href="#education" className="hover:underline">
-            Education
-          </a>
-          <a href="#contact" className="hover:underline">
+          <a href="#contact" className="editorial-link">
             Contact
           </a>
           <Link
             to="/admin"
-            className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 transition-colors hover:bg-white/[0.04]"
-            style={{ borderColor: 'var(--border-subtle)' }}
+            className="inline-flex items-center gap-1 border border-[#17191C] bg-[var(--accent-lime)] px-3 py-1.5 text-xs font-bold text-[#17191C] hover:bg-[#17191C] hover:text-white"
           >
-            <ShieldCheck className="h-3.5 w-3.5" style={{ color: 'var(--accent-secondary)' }} />
-            Admin Console
+            Admin Console <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>

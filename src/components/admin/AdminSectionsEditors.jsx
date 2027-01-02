@@ -6,6 +6,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileText,
   KeyRound,
   Mail,
   MailOpen,
@@ -18,10 +19,12 @@ import {
 import { THEME_PRESETS } from '../../../shared/defaultPortfolio.js';
 import {
   changeAdminPassword,
+  deleteAssetRemote,
   deleteContactMessage,
   fetchContactMessages,
   resolveAssetUrl,
   setMessageReadStatus,
+  uploadAssetRemote,
 } from '../../lib/api.js';
 import { AdminCard, Field, FileUploadControl, ItemCrudToolbar, TextArea } from './AdminInputs.jsx';
 
@@ -34,25 +37,38 @@ export function ProfileEditor({ draft, setDraft }) {
 
   return (
     <div className="space-y-6">
-      <AdminCard title="Personal Information" subtitle="Control your public display name, headline, animated roles, and introduction.">
+      <AdminCard title="Personal Information & Hero" subtitle="Control your public display name, hero headline, identity, and introduction.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Display Name" value={profile.name} onChange={(v) => updateProfile({ name: v })} />
           <Field
-            label="Professional Headline"
+            label="Professional Identity"
             value={profile.headline}
             onChange={(v) => updateProfile({ headline: v })}
           />
-          <Field label="Location" value={profile.location} onChange={(v) => updateProfile({ location: v })} />
           <Field
-            label="Header / Academic Badge"
+            label="Location"
+            value={profile.location}
+            onChange={(v) => updateProfile({ location: v })}
+          />
+          <Field
+            label="Academic / Availability Badge"
             value={profile.availability}
             onChange={(v) => updateProfile({ availability: v })}
           />
         </div>
 
         <div className="mt-4">
+          <Field
+            label="Main Hero Headline"
+            value={profile.heroTitle}
+            onChange={(v) => updateProfile({ heroTitle: v })}
+            placeholder="Building ideas into intelligent experiences."
+          />
+        </div>
+
+        <div className="mt-4">
           <TextArea
-            label="Professional Introduction"
+            label="Hero Introduction"
             rows={3}
             value={profile.intro}
             onChange={(v) => updateProfile({ intro: v })}
@@ -61,7 +77,7 @@ export function ProfileEditor({ draft, setDraft }) {
 
         <div className="mt-4">
           <Field
-            label="Animated Cycling Roles (comma-separated)"
+            label="Cycling Focus Labels (comma-separated)"
             value={(profile.cyclingRoles || []).join(', ')}
             onChange={(v) =>
               updateProfile({
@@ -71,7 +87,6 @@ export function ProfileEditor({ draft, setDraft }) {
                   .filter(Boolean),
               })
             }
-            hint="Cycles subtly above your name in the Hero section."
           />
         </div>
       </AdminCard>
@@ -79,8 +94,8 @@ export function ProfileEditor({ draft, setDraft }) {
       <AdminCard title="Profile Photograph" subtitle="Upload or replace your portrait photograph stored in persistent storage.">
         <div className="space-y-3">
           <FileUploadControl
-            label="Profile Photo (PNG, JPG, WEBP)"
-            accept="image/*"
+            label="Profile Photo (JPG, PNG, WEBP)"
+            accept="image/jpeg,image/png,image/webp"
             currentUrl={profile.photoUrl}
             onUploaded={(res) => updateProfile({ photoUrl: res.url })}
             onClear={() => updateProfile({ photoUrl: '' })}
@@ -89,8 +104,7 @@ export function ProfileEditor({ draft, setDraft }) {
             <img
               src={resolveAssetUrl(profile.photoUrl)}
               alt="Profile preview"
-              className="h-32 w-32 rounded-2xl border object-cover"
-              style={{ borderColor: 'var(--border-subtle)' }}
+              className="h-32 w-32 border border-[#17191C] object-cover"
             />
           )}
         </div>
@@ -106,9 +120,9 @@ export function AboutEditor({ draft, setDraft }) {
 
   return (
     <div className="space-y-6">
-      <AdminCard title="About Me Editorial" subtitle="Customize your introduction and core highlight cards.">
+      <AdminCard title="About Me Editorial" subtitle="Customize your introduction, learning journey, and career aspirations.">
         <div className="space-y-4">
-          <Field label="Section Heading" value={about.heading} onChange={(v) => updateAbout({ heading: v })} />
+          <Field label="Pull-Quote Heading" value={about.heading} onChange={(v) => updateAbout({ heading: v })} />
           <TextArea
             label="Bio Paragraphs (separate paragraphs with a blank line)"
             rows={7}
@@ -126,7 +140,7 @@ export function AboutEditor({ draft, setDraft }) {
       </AdminCard>
 
       <AdminCard
-        title="About Highlight Cards"
+        title="About Margin Highlights"
         actions={
           <button
             type="button"
@@ -138,7 +152,7 @@ export function AboutEditor({ draft, setDraft }) {
                 ],
               })
             }
-            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-white"
+            className="inline-flex items-center gap-1.5 border border-[#17191C] px-3 py-1.5 text-xs font-semibold text-white"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -150,22 +164,22 @@ export function AboutEditor({ draft, setDraft }) {
           {(about.highlights || []).map((item, idx) => (
             <div
               key={item.id}
-              className="space-y-3 rounded-xl border p-4"
+              className="space-y-3 border p-4"
               style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
             >
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs" style={{ color: 'var(--accent-secondary)' }}>
-                  Highlight #{idx + 1}
+                <span className="font-mono text-xs font-bold" style={{ color: 'var(--accent)' }}>
+                  Highlight #0{idx + 1}
                 </span>
                 <button
                   type="button"
                   onClick={() => {
-                    if (!window.confirm('Delete this highlight card?')) return;
+                    if (!window.confirm('Delete this highlight?')) return;
                     updateAbout({
                       highlights: about.highlights.filter((h) => h.id !== item.id),
                     });
                   }}
-                  className="text-rose-400 hover:text-rose-300"
+                  className="text-rose-700 hover:text-rose-900"
                   aria-label="Remove highlight"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -206,15 +220,22 @@ export function AboutEditor({ draft, setDraft }) {
   );
 }
 
-const SKILL_CATEGORIES = ['Programming', 'Web Development', 'AI & ML', 'Tools'];
+const SKILL_CATEGORIES = ['Programming', 'Web Development', 'AI & Machine Learning', 'Tools'];
 
-export function SkillsEditor({ draft, setDraft, crud, onToast }) {
+export function SkillsEditor({ draft, setDraft, crud, onReorderSkills, onToast }) {
   const skills = draft.skills || [];
   const [busyId, setBusyId] = useState(null);
   const setSkills = (next) => setDraft((prev) => ({ ...prev, skills: next }));
 
   const addSkill = async () => {
-    const newItem = { id: makeId('sk'), name: 'New Skill', category: 'AI & ML', proficiency: 70 };
+    const newItem = {
+      id: makeId('sk'),
+      name: 'New Skill',
+      category: 'AI & Machine Learning',
+      proficiency: 75,
+      proficiencyLabel: 'Applied',
+      description: '',
+    };
     try {
       const created = await crud.create('skills', 'skills', 'skill', newItem, false);
       setSkills([...skills, created]);
@@ -247,15 +268,29 @@ export function SkillsEditor({ draft, setDraft, crud, onToast }) {
     }
   };
 
+  const move = async (idx, dir) => {
+    const target = idx + dir;
+    if (target < 0 || target >= skills.length) return;
+    const copy = [...skills];
+    [copy[idx], copy[target]] = [copy[target], copy[idx]];
+    setSkills(copy);
+    try {
+      await onReorderSkills(copy);
+      onToast('Skill order updated in database.');
+    } catch (err) {
+      onToast(err.message || 'Failed to reorder skills.', 'error');
+    }
+  };
+
   return (
     <AdminCard
       title="Skills Management"
-      subtitle="Organize skills across Programming, Web Development, AI & ML, and Tools with honest proficiency levels."
+      subtitle="Add, edit, delete, reorder, categorize, and describe your technical skills."
       actions={
         <button
           type="button"
           onClick={addSkill}
-          className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-white"
+          className="inline-flex items-center gap-1.5 border border-[#17191C] px-3.5 py-2 text-xs font-semibold text-white"
           style={{ backgroundColor: 'var(--accent)' }}
         >
           <Plus className="h-3.5 w-3.5" />
@@ -264,17 +299,41 @@ export function SkillsEditor({ draft, setDraft, crud, onToast }) {
       }
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        {skills.map((skill) => (
+        {skills.map((skill, idx) => (
           <div
             key={skill.id}
-            className="space-y-3 rounded-xl border p-4"
+            className="space-y-3 border p-4"
             style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
           >
             <ItemCrudToolbar
-              title={skill.name || 'Skill'}
+              title={`#${idx + 1} · ${skill.name || 'Skill'}`}
               saving={busyId === skill.id}
               onSave={() => saveSkill(skill)}
               onDelete={() => removeSkill(skill)}
+              extraActions={
+                <>
+                  <button
+                    type="button"
+                    onClick={() => move(idx, -1)}
+                    disabled={idx === 0}
+                    className="border p-1 disabled:opacity-30"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                    title="Move up"
+                  >
+                    <ArrowUp className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => move(idx, 1)}
+                    disabled={idx === skills.length - 1}
+                    className="border p-1 disabled:opacity-30"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                    title="Move down"
+                  >
+                    <ArrowDown className="h-3 w-3" />
+                  </button>
+                </>
+              }
             />
             <div className="grid gap-3 sm:grid-cols-2">
               <Field
@@ -283,7 +342,7 @@ export function SkillsEditor({ draft, setDraft, crud, onToast }) {
                 onChange={(v) => setSkills(skills.map((s) => (s.id === skill.id ? { ...s, name: v } : s)))}
               />
               <div>
-                <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                <label className="mb-1.5 block text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
                   Category
                 </label>
                 <input
@@ -292,35 +351,30 @@ export function SkillsEditor({ draft, setDraft, crud, onToast }) {
                   onChange={(e) =>
                     setSkills(skills.map((s) => (s.id === skill.id ? { ...s, category: e.target.value } : s)))
                   }
-                  className="w-full rounded-xl border px-3.5 py-2 text-sm outline-none focus:border-[var(--accent)]"
+                  className="w-full border-[1.5px] px-3.5 py-2 text-sm outline-none focus:border-[var(--accent)]"
                   style={{
                     borderColor: 'var(--border-subtle)',
-                    backgroundColor: 'var(--bg-elevated)',
+                    backgroundColor: 'var(--bg-primary)',
                     color: 'var(--text-primary)',
                   }}
                 />
               </div>
             </div>
-            <div>
-              <div className="mb-1 flex justify-between text-xs" style={{ color: 'var(--text-secondary)' }}>
-                <span>Proficiency</span>
-                <span className="font-mono">{skill.proficiency}%</span>
-              </div>
-              <input
-                type="range"
-                min={10}
-                max={100}
-                value={skill.proficiency}
-                onChange={(e) =>
-                  setSkills(
-                    skills.map((s) =>
-                      s.id === skill.id ? { ...s, proficiency: Number(e.target.value) } : s
-                    )
-                  )
-                }
-                className="w-full accent-[var(--accent)]"
-              />
-            </div>
+            <Field
+              label="Proficiency Description (e.g. Core language, Model exploration)"
+              value={skill.proficiencyLabel}
+              onChange={(v) =>
+                setSkills(skills.map((s) => (s.id === skill.id ? { ...s, proficiencyLabel: v } : s)))
+              }
+            />
+            <TextArea
+              label="Skill Description (optional)"
+              rows={2}
+              value={skill.description}
+              onChange={(v) =>
+                setSkills(skills.map((s) => (s.id === skill.id ? { ...s, description: v } : s)))
+              }
+            />
           </div>
         ))}
       </div>
@@ -419,7 +473,7 @@ export function ProjectsEditor({ draft, setDraft, crud, onReorderProjects, onToa
         <button
           type="button"
           onClick={addProject}
-          className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-white"
+          className="inline-flex items-center gap-1.5 border border-[#17191C] px-3.5 py-2 text-xs font-semibold text-white"
           style={{ backgroundColor: 'var(--accent)' }}
         >
           <Plus className="h-3.5 w-3.5" />
@@ -433,7 +487,7 @@ export function ProjectsEditor({ draft, setDraft, crud, onReorderProjects, onToa
           return (
             <div
               key={proj.id}
-              className="space-y-4 rounded-2xl border p-5"
+              className="space-y-4 border p-5"
               style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
             >
               <ItemCrudToolbar
@@ -446,12 +500,11 @@ export function ProjectsEditor({ draft, setDraft, crud, onReorderProjects, onToa
                     <button
                       type="button"
                       onClick={() => togglePublish(proj)}
-                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                      className={`inline-flex items-center gap-1 border px-2.5 py-1 text-[11px] font-semibold ${
                         isPublished
-                          ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
-                          : 'border-amber-500/35 bg-amber-500/10 text-amber-300'
+                          ? 'border-emerald-700 bg-[#DCEFE4] text-emerald-900'
+                          : 'border-amber-700 bg-amber-100 text-amber-900'
                       }`}
-                      title={isPublished ? 'Published on public portfolio (click to unpublish)' : 'Draft (click to publish)'}
                     >
                       {isPublished ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                       {isPublished ? 'Published' : 'Draft'}
@@ -460,7 +513,7 @@ export function ProjectsEditor({ draft, setDraft, crud, onReorderProjects, onToa
                       type="button"
                       onClick={() => move(idx, -1)}
                       disabled={idx === 0}
-                      className="rounded-lg border p-1.5 disabled:opacity-30"
+                      className="border p-1.5 disabled:opacity-30"
                       style={{ borderColor: 'var(--border-subtle)' }}
                       title="Move up"
                     >
@@ -470,7 +523,7 @@ export function ProjectsEditor({ draft, setDraft, crud, onReorderProjects, onToa
                       type="button"
                       onClick={() => move(idx, 1)}
                       disabled={idx === projects.length - 1}
-                      className="rounded-lg border p-1.5 disabled:opacity-30"
+                      className="border p-1.5 disabled:opacity-30"
                       style={{ borderColor: 'var(--border-subtle)' }}
                       title="Move down"
                     >
@@ -496,7 +549,6 @@ export function ProjectsEditor({ draft, setDraft, crud, onReorderProjects, onToa
                 <Field
                   label="Category"
                   value={proj.category}
-                  placeholder="AI & ML"
                   onChange={(v) =>
                     setProjects(projects.map((p) => (p.id === proj.id ? { ...p, category: v } : p)))
                   }
@@ -519,7 +571,7 @@ export function ProjectsEditor({ draft, setDraft, crud, onReorderProjects, onToa
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
-                  label="Technology Stack (comma-separated)"
+                  label="Technologies (comma-separated)"
                   value={(proj.technologies || []).join(', ')}
                   onChange={(v) =>
                     setProjects(
@@ -545,7 +597,7 @@ export function ProjectsEditor({ draft, setDraft, crud, onReorderProjects, onToa
                   }
                 />
                 <Field
-                  label="GitHub Repository URL"
+                  label="GitHub URL"
                   value={proj.githubUrl}
                   onChange={(v) =>
                     setProjects(projects.map((p) => (p.id === proj.id ? { ...p, githubUrl: v } : p)))
@@ -562,8 +614,8 @@ export function ProjectsEditor({ draft, setDraft, crud, onReorderProjects, onToa
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <FileUploadControl
-                  label="Project Image"
-                  accept="image/*"
+                  label="Project Image (JPG, PNG, WEBP)"
+                  accept="image/jpeg,image/png,image/webp"
                   currentUrl={proj.imageUrl}
                   onUploaded={(res) =>
                     setProjects(projects.map((p) => (p.id === proj.id ? { ...p, imageUrl: res.url } : p)))
@@ -576,8 +628,7 @@ export function ProjectsEditor({ draft, setDraft, crud, onReorderProjects, onToa
                   <img
                     src={resolveAssetUrl(proj.imageUrl)}
                     alt={proj.title}
-                    className="h-20 w-32 rounded-xl border object-cover"
-                    style={{ borderColor: 'var(--border-subtle)' }}
+                    className="h-20 w-32 border border-[#17191C] object-cover"
                   />
                 )}
               </div>
@@ -598,12 +649,14 @@ export function AchievementsEditor({ draft, setDraft, crud, onToast }) {
     const newItem = {
       id: makeId('ach'),
       title: 'New Achievement',
-      organization: 'Organization',
+      organization: 'Event / Organization',
       date: String(new Date().getFullYear()),
       description: '',
       category: 'Hackathon Award',
+      imageUrl: '',
       certificateUrl: '',
       certificateType: '',
+      supportingLink: '',
     };
     try {
       const created = await crud.create('achievements', 'achievements', 'achievement', newItem, true);
@@ -644,7 +697,7 @@ export function AchievementsEditor({ draft, setDraft, crud, onToast }) {
         <button
           type="button"
           onClick={addItem}
-          className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-white"
+          className="inline-flex items-center gap-1.5 border border-[#17191C] px-3.5 py-2 text-xs font-semibold text-white"
           style={{ backgroundColor: 'var(--accent)' }}
         >
           <Plus className="h-3.5 w-3.5" />
@@ -656,7 +709,7 @@ export function AchievementsEditor({ draft, setDraft, crud, onToast }) {
         {list.map((item) => (
           <div
             key={item.id}
-            className="space-y-4 rounded-2xl border p-5"
+            className="space-y-4 border p-5"
             style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
           >
             <ItemCrudToolbar
@@ -667,12 +720,12 @@ export function AchievementsEditor({ draft, setDraft, crud, onToast }) {
             />
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
-                label="Title"
+                label="Achievement Title"
                 value={item.title}
                 onChange={(v) => setList(list.map((a) => (a.id === item.id ? { ...a, title: v } : a)))}
               />
               <Field
-                label="Organization"
+                label="Event / Organization"
                 value={item.organization}
                 onChange={(v) =>
                   setList(list.map((a) => (a.id === item.id ? { ...a, organization: v } : a)))
@@ -689,6 +742,11 @@ export function AchievementsEditor({ draft, setDraft, crud, onToast }) {
                 onChange={(v) => setList(list.map((a) => (a.id === item.id ? { ...a, category: v } : a)))}
               />
             </div>
+            <Field
+              label="Supporting Link (optional)"
+              value={item.supportingLink}
+              onChange={(v) => setList(list.map((a) => (a.id === item.id ? { ...a, supportingLink: v } : a)))}
+            />
             <TextArea
               label="Description"
               rows={2}
@@ -697,27 +755,40 @@ export function AchievementsEditor({ draft, setDraft, crud, onToast }) {
                 setList(list.map((a) => (a.id === item.id ? { ...a, description: v } : a)))
               }
             />
-            <FileUploadControl
-              label="Certificate or Image Upload (PNG, JPG, WEBP, PDF)"
-              accept="image/*,.pdf,application/pdf"
-              currentUrl={item.certificateUrl}
-              onUploaded={(res) =>
-                setList(
-                  list.map((a) =>
-                    a.id === item.id
-                      ? { ...a, certificateUrl: res.url, certificateType: res.mimeType }
-                      : a
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FileUploadControl
+                label="Achievement Photo (optional)"
+                accept="image/jpeg,image/png,image/webp"
+                currentUrl={item.imageUrl}
+                onUploaded={(res) =>
+                  setList(list.map((a) => (a.id === item.id ? { ...a, imageUrl: res.url } : a)))
+                }
+                onClear={() =>
+                  setList(list.map((a) => (a.id === item.id ? { ...a, imageUrl: '' } : a)))
+                }
+              />
+              <FileUploadControl
+                label="Certificate (JPG, PNG, WEBP, PDF)"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                currentUrl={item.certificateUrl}
+                onUploaded={(res) =>
+                  setList(
+                    list.map((a) =>
+                      a.id === item.id
+                        ? { ...a, certificateUrl: res.url, certificateType: res.mimeType }
+                        : a
+                    )
                   )
-                )
-              }
-              onClear={() =>
-                setList(
-                  list.map((a) =>
-                    a.id === item.id ? { ...a, certificateUrl: '', certificateType: '' } : a
+                }
+                onClear={() =>
+                  setList(
+                    list.map((a) =>
+                      a.id === item.id ? { ...a, certificateUrl: '', certificateType: '' } : a
+                    )
                   )
-                )
-              }
-            />
+                }
+              />
+            </div>
           </div>
         ))}
       </div>
@@ -725,28 +796,94 @@ export function AchievementsEditor({ draft, setDraft, crud, onToast }) {
   );
 }
 
-export function CertificationsEditor({ draft, setDraft, crud, onToast }) {
+const EMPTY_CERT_DRAFT = {
+  title: '',
+  issuer: '',
+  date: String(new Date().getFullYear()),
+  description: '',
+  credentialId: '',
+  credentialUrl: '',
+  published: true,
+  fileUrl: '',
+  fileType: '',
+  fileName: '',
+};
+
+export function CertificationsEditor({ draft, setDraft, crud, onReorderCertifications, onToast }) {
   const list = draft.certifications || [];
   const [busyId, setBusyId] = useState(null);
+  const [showComposer, setShowComposer] = useState(false);
+  const [composer, setComposer] = useState(EMPTY_CERT_DRAFT);
+  const [previewLocalUrl, setPreviewLocalUrl] = useState('');
+  const [stagedFile, setStagedFile] = useState(null);
+  const [uploadingNew, setUploadingNew] = useState(false);
+
   const setList = (next) => setDraft((prev) => ({ ...prev, certifications: next }));
 
-  const addCert = async () => {
-    const newItem = {
-      id: makeId('cert'),
-      title: 'New Certification',
-      issuer: 'Issuing Organization',
-      date: String(new Date().getFullYear()),
-      credentialUrl: '',
-      fileUrl: '',
-      fileType: '',
-      fileName: '',
-    };
+  const handleComposerFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (previewLocalUrl) URL.revokeObjectURL(previewLocalUrl);
+    const localUrl = URL.createObjectURL(file);
+    setStagedFile(file);
+    setPreviewLocalUrl(localUrl);
+    setComposer((prev) => ({
+      ...prev,
+      fileName: file.name,
+      fileType: file.type,
+      title: prev.title || file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+    }));
+    e.target.value = '';
+  };
+
+  const resetComposer = () => {
+    if (previewLocalUrl) URL.revokeObjectURL(previewLocalUrl);
+    setPreviewLocalUrl('');
+    setStagedFile(null);
+    setComposer(EMPTY_CERT_DRAFT);
+    setShowComposer(false);
+  };
+
+  const handleCreateCertificate = async (e) => {
+    e.preventDefault();
+    if (composer.title.trim().length < 2) {
+      onToast('Certificate title is required.', 'error');
+      return;
+    }
+
+    setUploadingNew(true);
     try {
-      const created = await crud.create('certifications', 'certifications', 'certification', newItem, true);
+      let uploadedMeta = {
+        url: composer.fileUrl,
+        mimeType: composer.fileType,
+        fileName: composer.fileName,
+      };
+      if (stagedFile) {
+        uploadedMeta = await uploadAssetRemote(stagedFile);
+      }
+
+      const payload = {
+        id: makeId('cert'),
+        title: composer.title.trim(),
+        issuer: composer.issuer.trim(),
+        date: composer.date.trim(),
+        description: composer.description.trim(),
+        credentialId: composer.credentialId.trim(),
+        credentialUrl: composer.credentialUrl.trim(),
+        published: composer.published,
+        fileUrl: uploadedMeta.url || '',
+        fileType: uploadedMeta.mimeType || '',
+        fileName: uploadedMeta.fileName || '',
+      };
+
+      const created = await crud.create('certifications', 'certifications', 'certification', payload, true);
       setList([created, ...list]);
-      onToast('Certification added to database.');
+      onToast(`Uploaded & saved certificate "${created.title}".`);
+      resetComposer();
     } catch (err) {
-      onToast(err.message || 'Failed to add certification.', 'error');
+      onToast(err.message || 'Failed to upload certificate.', 'error');
+    } finally {
+      setUploadingNew(false);
     }
   };
 
@@ -754,104 +891,353 @@ export function CertificationsEditor({ draft, setDraft, crud, onToast }) {
     setBusyId(cert.id);
     try {
       await crud.update('certifications', 'certifications', 'certification', cert.id, cert);
-      onToast(`Saved certification "${cert.title}".`);
+      onToast(`Saved certificate "${cert.title}".`);
     } catch (err) {
-      onToast(err.message || 'Failed to update certification.', 'error');
+      onToast(err.message || 'Failed to update certificate.', 'error');
     } finally {
       setBusyId(null);
     }
   };
 
-  const removeCert = async (cert) => {
-    if (!window.confirm(`Delete certification "${cert.title}"?`)) return;
+  const togglePublish = async (cert) => {
+    const next = { ...cert, published: cert.published === false };
+    setList(list.map((c) => (c.id === cert.id ? next : c)));
     try {
+      await crud.update('certifications', 'certifications', 'certification', cert.id, next);
+      onToast(next.published ? `Published "${cert.title}".` : `Unpublished "${cert.title}".`);
+    } catch (err) {
+      onToast(err.message || 'Failed to toggle certificate visibility.', 'error');
+    }
+  };
+
+  const removeCert = async (cert) => {
+    if (!window.confirm(`Delete certificate "${cert.title}" permanently?`)) return;
+    try {
+      if (cert.fileUrl) {
+        await deleteAssetRemote(cert.fileUrl).catch(() => {});
+      }
       await crud.remove('certifications', 'certifications', cert.id);
       setList(list.filter((c) => c.id !== cert.id));
-      onToast('Certification deleted from database.');
+      onToast('Certificate and stored file deleted.');
     } catch (err) {
-      onToast(err.message || 'Failed to delete certification.', 'error');
+      onToast(err.message || 'Failed to delete certificate.', 'error');
+    }
+  };
+
+  const move = async (idx, dir) => {
+    const target = idx + dir;
+    if (target < 0 || target >= list.length) return;
+    const copy = [...list];
+    [copy[idx], copy[target]] = [copy[target], copy[idx]];
+    setList(copy);
+    try {
+      await onReorderCertifications(copy);
+      onToast('Certificate order updated in database.');
+    } catch (err) {
+      onToast(err.message || 'Failed to reorder certificates.', 'error');
     }
   };
 
   return (
-    <AdminCard
-      title="Certification Management"
-      subtitle="Upload PDF certificates or images, manage issuing organizations, dates, and verification links."
-      actions={
-        <button
-          type="button"
-          onClick={addCert}
-          className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-white"
-          style={{ backgroundColor: 'var(--accent)' }}
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Add Certificate
-        </button>
-      }
-    >
-      <div className="space-y-5">
-        {list.map((cert) => (
-          <div
-            key={cert.id}
-            className="space-y-4 rounded-2xl border p-5"
-            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
+    <div className="space-y-6">
+      <AdminCard
+        title="Certificate Management"
+        subtitle="Upload actual certificate photos (JPG, JPEG, PNG, WEBP) or PDF documents from your computer or mobile gallery, preview before saving, reorder, and publish."
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowComposer((v) => !v)}
+            className="btn-studio-offset inline-flex items-center gap-1.5 border-[1.5px] border-[#17191C] px-4 py-2 text-xs font-bold text-white"
+            style={{ backgroundColor: 'var(--accent)' }}
           >
-            <ItemCrudToolbar
-              title={cert.title}
-              saving={busyId === cert.id}
-              onSave={() => saveCert(cert)}
-              onDelete={() => removeCert(cert)}
-            />
+            <Upload className="h-3.5 w-3.5" />
+            {showComposer ? 'Close Upload Form' : 'Upload Certificate'}
+          </button>
+        }
+      >
+        {/* Upload & Preview Before Saving Composer */}
+        {showComposer && (
+          <form
+            onSubmit={handleCreateCertificate}
+            className="mb-8 space-y-5 border-[1.5px] border-[#17191C] p-5"
+            style={{ backgroundColor: 'var(--accent-pale-blue)' }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#17191C]/20 pb-3">
+              <h4 className="font-display text-base font-bold text-[#17191C]">
+                New Certificate Upload &amp; Live Preview
+              </h4>
+              <label className="inline-flex cursor-pointer items-center gap-2 border-[1.5px] border-[#17191C] bg-[#D8EF9B] px-3.5 py-2 text-xs font-bold text-[#17191C] hover:bg-[#17191C] hover:text-white">
+                <Upload className="h-3.5 w-3.5" />
+                Choose Photo or PDF
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  onChange={handleComposerFileSelect}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            {previewLocalUrl && (
+              <div className="border border-[#17191C] bg-white p-4">
+                <p className="mb-2 font-mono text-[11px] font-semibold text-[#687080]">
+                  Preview before saving — {composer.fileName}
+                </p>
+                {composer.fileType === 'application/pdf' ? (
+                  <iframe
+                    src={previewLocalUrl}
+                    title="Certificate PDF Preview"
+                    className="h-64 w-full border border-[#17191C]/20"
+                  />
+                ) : (
+                  <img
+                    src={previewLocalUrl}
+                    alt="Certificate preview"
+                    className="mx-auto max-h-64 object-contain"
+                  />
+                )}
+              </div>
+            )}
+
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
-                label="Certificate Title"
-                value={cert.title}
-                onChange={(v) => setList(list.map((c) => (c.id === cert.id ? { ...c, title: v } : c)))}
+                label="Certificate Title *"
+                value={composer.title}
+                onChange={(v) => setComposer({ ...composer, title: v })}
+                placeholder="e.g. Python Programming Certificate"
               />
               <Field
-                label="Issuing Organization"
-                value={cert.issuer}
-                onChange={(v) => setList(list.map((c) => (c.id === cert.id ? { ...c, issuer: v } : c)))}
+                label="Issuing Organisation"
+                value={composer.issuer}
+                onChange={(v) => setComposer({ ...composer, issuer: v })}
+                placeholder="e.g. Spoken Tutorial, IIT Bombay"
               />
               <Field
                 label="Issue Date"
-                value={cert.date}
-                onChange={(v) => setList(list.map((c) => (c.id === cert.id ? { ...c, date: v } : c)))}
+                value={composer.date}
+                onChange={(v) => setComposer({ ...composer, date: v })}
+                placeholder="e.g. 2025 or March 2025"
               />
               <Field
-                label="Credential Verification Link"
-                value={cert.credentialUrl}
-                onChange={(v) =>
-                  setList(list.map((c) => (c.id === cert.id ? { ...c, credentialUrl: v } : c)))
-                }
+                label="Credential ID (optional)"
+                value={composer.credentialId}
+                onChange={(v) => setComposer({ ...composer, credentialId: v })}
               />
+              <Field
+                label="Verification URL (optional)"
+                value={composer.credentialUrl}
+                onChange={(v) => setComposer({ ...composer, credentialUrl: v })}
+                placeholder="https://..."
+              />
+              <div className="flex items-end pb-2">
+                <label className="flex items-center gap-2 text-xs font-bold text-[#17191C]">
+                  <input
+                    type="checkbox"
+                    checked={composer.published}
+                    onChange={(e) => setComposer({ ...composer, published: e.target.checked })}
+                    className="h-4 w-4 accent-[#2457D6]"
+                  />
+                  Publish immediately to public Certificates gallery
+                </label>
+              </div>
             </div>
-            <FileUploadControl
-              label="Certificate File (PDF or Image)"
-              accept="image/*,.pdf,application/pdf"
-              currentUrl={cert.fileUrl}
-              currentName={cert.fileName}
-              onUploaded={(res) =>
-                setList(
-                  list.map((c) =>
-                    c.id === cert.id
-                      ? { ...c, fileUrl: res.url, fileType: res.mimeType, fileName: res.fileName }
-                      : c
-                  )
-                )
-              }
-              onClear={() =>
-                setList(
-                  list.map((c) =>
-                    c.id === cert.id ? { ...c, fileUrl: '', fileType: '', fileName: '' } : c
-                  )
-                )
-              }
+
+            <TextArea
+              label="Description (optional)"
+              rows={2}
+              value={composer.description}
+              onChange={(v) => setComposer({ ...composer, description: v })}
             />
-          </div>
-        ))}
-      </div>
-    </AdminCard>
+
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="submit"
+                disabled={uploadingNew}
+                className="btn-studio-offset border-[1.5px] border-[#17191C] px-5 py-2.5 text-xs font-bold text-white disabled:opacity-50"
+                style={{ backgroundColor: 'var(--accent)' }}
+              >
+                {uploadingNew ? 'Uploading & Saving...' : 'Save Certificate'}
+              </button>
+              <button
+                type="button"
+                onClick={resetComposer}
+                className="border border-[#17191C] bg-white px-4 py-2.5 text-xs font-semibold text-[#17191C]"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* Existing Certificates List */}
+        <div className="space-y-5">
+          {list.map((cert, idx) => {
+            const isPublished = cert.published !== false;
+            const fileSrc = resolveAssetUrl(cert.fileUrl);
+            const isPdf =
+              cert.fileType === 'application/pdf' ||
+              (cert.fileUrl || '').toLowerCase().endsWith('.pdf');
+
+            return (
+              <div
+                key={cert.id}
+                className="space-y-4 border p-5"
+                style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
+              >
+                <ItemCrudToolbar
+                  title={`#0${idx + 1} — ${cert.title}`}
+                  saving={busyId === cert.id}
+                  onSave={() => saveCert(cert)}
+                  onDelete={() => removeCert(cert)}
+                  extraActions={
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => togglePublish(cert)}
+                        className={`inline-flex items-center gap-1 border px-2.5 py-1 text-[11px] font-semibold ${
+                          isPublished
+                            ? 'border-emerald-700 bg-[#DCEFE4] text-emerald-900'
+                            : 'border-amber-700 bg-amber-100 text-amber-900'
+                        }`}
+                      >
+                        {isPublished ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                        {isPublished ? 'Published' : 'Unpublished'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => move(idx, -1)}
+                        disabled={idx === 0}
+                        className="border p-1.5 disabled:opacity-30"
+                        style={{ borderColor: 'var(--border-subtle)' }}
+                        title="Move up"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => move(idx, 1)}
+                        disabled={idx === list.length - 1}
+                        className="border p-1.5 disabled:opacity-30"
+                        style={{ borderColor: 'var(--border-subtle)' }}
+                        title="Move down"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                    </>
+                  }
+                />
+
+                <div className="grid gap-5 lg:grid-cols-12">
+                  {/* Live File Thumbnail / PDF Card */}
+                  <div className="lg:col-span-4">
+                    {cert.fileUrl ? (
+                      isPdf ? (
+                        <a
+                          href={fileSrc}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex h-44 flex-col items-center justify-center gap-2 border border-[#17191C] bg-white p-4 text-center hover:bg-[#E8EEFF]"
+                        >
+                          <FileText className="h-8 w-8 text-[#2457D6]" />
+                          <p className="max-w-full truncate font-mono text-xs font-semibold text-[#17191C]">
+                            {cert.fileName || 'Certificate.pdf'}
+                          </p>
+                          <span className="text-[11px] font-semibold text-[#2457D6] underline">
+                            Open PDF ↗
+                          </span>
+                        </a>
+                      ) : (
+                        <a
+                          href={fileSrc}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex h-44 items-center justify-center border border-[#17191C] bg-white p-2"
+                        >
+                          <img
+                            src={fileSrc}
+                            alt={cert.title}
+                            className="max-h-full max-w-full object-contain"
+                          />
+                        </a>
+                      )
+                    ) : (
+                      <div className="flex h-44 items-center justify-center border border-dashed border-[#17191C]/30 bg-white/60 p-4 text-center text-xs text-[#687080]">
+                        No certificate file uploaded yet
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Metadata Inputs */}
+                  <div className="space-y-4 lg:col-span-8">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field
+                        label="Certificate Title"
+                        value={cert.title}
+                        onChange={(v) => setList(list.map((c) => (c.id === cert.id ? { ...c, title: v } : c)))}
+                      />
+                      <Field
+                        label="Issuing Organisation"
+                        value={cert.issuer}
+                        onChange={(v) => setList(list.map((c) => (c.id === cert.id ? { ...c, issuer: v } : c)))}
+                      />
+                      <Field
+                        label="Issue Date"
+                        value={cert.date}
+                        onChange={(v) => setList(list.map((c) => (c.id === cert.id ? { ...c, date: v } : c)))}
+                      />
+                      <Field
+                        label="Credential ID (optional)"
+                        value={cert.credentialId}
+                        onChange={(v) =>
+                          setList(list.map((c) => (c.id === cert.id ? { ...c, credentialId: v } : c)))
+                        }
+                      />
+                    </div>
+                    <Field
+                      label="Verification URL (optional)"
+                      value={cert.credentialUrl}
+                      onChange={(v) =>
+                        setList(list.map((c) => (c.id === cert.id ? { ...c, credentialUrl: v } : c)))
+                      }
+                    />
+                    <TextArea
+                      label="Description"
+                      rows={2}
+                      value={cert.description}
+                      onChange={(v) =>
+                        setList(list.map((c) => (c.id === cert.id ? { ...c, description: v } : c)))
+                      }
+                    />
+                    <FileUploadControl
+                      label="Upload / Replace Certificate File (JPG, JPEG, PNG, WEBP, PDF)"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      currentUrl={cert.fileUrl}
+                      currentName={cert.fileName}
+                      onUploaded={(res) => {
+                        const updated = {
+                          ...cert,
+                          fileUrl: res.url,
+                          fileType: res.mimeType,
+                          fileName: res.fileName,
+                        };
+                        setList(list.map((c) => (c.id === cert.id ? updated : c)));
+                        saveCert(updated);
+                      }}
+                      onClear={() => {
+                        const cleared = { ...cert, fileUrl: '', fileType: '', fileName: '' };
+                        setList(list.map((c) => (c.id === cert.id ? cleared : c)));
+                        saveCert(cleared);
+                      }}
+                      onError={(msg) => onToast(msg, 'error')}
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </AdminCard>
+    </div>
   );
 }
 
@@ -864,11 +1250,11 @@ export function EducationEditor({ draft, setDraft, crud, onToast }) {
     const newItem = {
       id: makeId('edu'),
       institution: 'Kuppam Engineering College',
-      degree: 'Bachelor of Technology',
-      field: 'Computer Science and Engineering – Artificial Intelligence and Machine Learning',
+      degree: 'B.Tech – Computer Science and Engineering (Artificial Intelligence and Machine Learning)',
+      field: 'Artificial Intelligence and Machine Learning',
       period: '',
       cgpa: '',
-      location: '',
+      location: 'India',
       details: '',
     };
     try {
@@ -910,7 +1296,7 @@ export function EducationEditor({ draft, setDraft, crud, onToast }) {
         <button
           type="button"
           onClick={addEdu}
-          className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-white"
+          className="inline-flex items-center gap-1.5 border border-[#17191C] px-3.5 py-2 text-xs font-semibold text-white"
           style={{ backgroundColor: 'var(--accent)' }}
         >
           <Plus className="h-3.5 w-3.5" />
@@ -922,7 +1308,7 @@ export function EducationEditor({ draft, setDraft, crud, onToast }) {
         {list.map((edu) => (
           <div
             key={edu.id}
-            className="space-y-4 rounded-2xl border p-5"
+            className="space-y-4 border p-5"
             style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
           >
             <ItemCrudToolbar
@@ -943,7 +1329,7 @@ export function EducationEditor({ draft, setDraft, crud, onToast }) {
                 onChange={(v) => setList(list.map((e) => (e.id === edu.id ? { ...e, degree: v } : e)))}
               />
               <Field
-                label="Department / Specialization"
+                label="Specialization"
                 value={edu.field}
                 onChange={(v) => setList(list.map((e) => (e.id === edu.id ? { ...e, field: v } : e)))}
               />
@@ -953,7 +1339,7 @@ export function EducationEditor({ draft, setDraft, crud, onToast }) {
                 onChange={(v) => setList(list.map((e) => (e.id === edu.id ? { ...e, period: v } : e)))}
               />
               <Field
-                label="CGPA"
+                label="CGPA / Status"
                 value={edu.cgpa}
                 onChange={(v) => setList(list.map((e) => (e.id === edu.id ? { ...e, cgpa: v } : e)))}
               />
@@ -978,22 +1364,135 @@ export function EducationEditor({ draft, setDraft, crud, onToast }) {
 
 export function SocialEditor({ draft, setDraft }) {
   const social = draft.social || {};
+  const customLinks = social.customLinks || [];
   const updateSocial = (patch) =>
     setDraft((prev) => ({ ...prev, social: { ...prev.social, ...patch } }));
 
+  const moveCustom = (idx, dir) => {
+    const target = idx + dir;
+    if (target < 0 || target >= customLinks.length) return;
+    const copy = [...customLinks];
+    [copy[idx], copy[target]] = [copy[target], copy[idx]];
+    updateSocial({ customLinks: copy });
+  };
+
   return (
-    <AdminCard title="Social Media Links" subtitle="Update public email, GitHub, LinkedIn, and web links.">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Email Address" type="email" value={social.email} onChange={(v) => updateSocial({ email: v })} />
-        <Field label="GitHub URL" value={social.github} onChange={(v) => updateSocial({ github: v })} />
-        <Field label="LinkedIn URL" value={social.linkedin} onChange={(v) => updateSocial({ linkedin: v })} />
-        <Field
-          label="Personal Website (optional)"
-          value={social.website}
-          onChange={(v) => updateSocial({ website: v })}
-        />
-      </div>
-    </AdminCard>
+    <div className="space-y-6">
+      <AdminCard title="Primary Contact & Social Links" subtitle="Update public email, GitHub, LinkedIn, and other platforms.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Email Address" type="email" value={social.email} onChange={(v) => updateSocial({ email: v })} />
+          <Field label="GitHub URL" value={social.github} onChange={(v) => updateSocial({ github: v })} />
+          <Field label="LinkedIn URL" value={social.linkedin} onChange={(v) => updateSocial({ linkedin: v })} />
+          <Field label="Website URL (optional)" value={social.website} onChange={(v) => updateSocial({ website: v })} />
+          <Field label="X / Twitter URL (optional)" value={social.x} onChange={(v) => updateSocial({ x: v })} />
+        </div>
+      </AdminCard>
+
+      <AdminCard
+        title="Additional Social Platforms"
+        subtitle="Add custom social links with platform name, URL, display order, and visibility toggle."
+        actions={
+          <button
+            type="button"
+            onClick={() =>
+              updateSocial({
+                customLinks: [
+                  ...customLinks,
+                  { id: makeId('soc'), platform: 'Portfolio / Kaggle', url: 'https://', visible: true },
+                ],
+              })
+            }
+            className="inline-flex items-center gap-1.5 border border-[#17191C] px-3 py-1.5 text-xs font-semibold text-white"
+            style={{ backgroundColor: 'var(--accent)' }}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add Platform
+          </button>
+        }
+      >
+        {customLinks.length === 0 ? (
+          <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+            No extra social platforms added yet. Click &ldquo;Add Platform&rdquo; to include Kaggle, Hugging Face, Medium, or others.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {customLinks.map((item, idx) => (
+              <div
+                key={item.id}
+                className="grid items-end gap-3 border p-4 sm:grid-cols-12"
+                style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}
+              >
+                <div className="sm:col-span-4">
+                  <Field
+                    label="Platform"
+                    value={item.platform}
+                    onChange={(v) =>
+                      updateSocial({
+                        customLinks: customLinks.map((l) => (l.id === item.id ? { ...l, platform: v } : l)),
+                      })
+                    }
+                  />
+                </div>
+                <div className="sm:col-span-5">
+                  <Field
+                    label="URL"
+                    value={item.url}
+                    onChange={(v) =>
+                      updateSocial({
+                        customLinks: customLinks.map((l) => (l.id === item.id ? { ...l, url: v } : l)),
+                      })
+                    }
+                  />
+                </div>
+                <div className="flex items-center gap-1.5 sm:col-span-3 sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSocial({
+                        customLinks: customLinks.map((l) =>
+                          l.id === item.id ? { ...l, visible: l.visible === false } : l
+                        ),
+                      })
+                    }
+                    className={`border px-2 py-2 text-xs font-semibold ${
+                      item.visible !== false ? 'bg-[#DCEFE4] text-emerald-900' : 'bg-amber-100 text-amber-900'
+                    }`}
+                    title="Toggle visibility"
+                  >
+                    {item.visible !== false ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveCustom(idx, -1)}
+                    disabled={idx === 0}
+                    className="border p-2 disabled:opacity-30"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveCustom(idx, 1)}
+                    disabled={idx === customLinks.length - 1}
+                    className="border p-2 disabled:opacity-30"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateSocial({ customLinks: customLinks.filter((l) => l.id !== item.id) })
+                    }
+                    className="border border-rose-600/40 bg-rose-50 p-2 text-rose-700"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </AdminCard>
+    </div>
   );
 }
 
@@ -1037,14 +1536,13 @@ export function MessagesInbox({ backendConnected }) {
   return (
     <AdminCard
       title="Contact Message Management"
-      subtitle="Visitor inquiries persisted in the hosted database."
+      subtitle="Visitor inquiries persisted in Turso / SQLite."
       actions={
         backendConnected && (
           <button
             type="button"
             onClick={load}
-            className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium"
-            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            className="inline-flex items-center gap-1.5 border border-[#17191C] px-3 py-1.5 text-xs font-semibold"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -1061,7 +1559,7 @@ export function MessagesInbox({ backendConnected }) {
           Loading messages...
         </p>
       ) : error ? (
-        <p className="text-sm text-rose-400">{error}</p>
+        <p className="text-sm text-rose-700">{error}</p>
       ) : messages.length === 0 ? (
         <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
           No contact messages received yet.
@@ -1071,11 +1569,9 @@ export function MessagesInbox({ backendConnected }) {
           {messages.map((msg) => (
             <div
               key={msg.id}
-              className="rounded-xl border p-4"
+              className="border p-4"
               style={{
-                borderColor: msg.isRead
-                  ? 'var(--border-subtle)'
-                  : 'color-mix(in srgb, var(--accent-secondary) 45%, transparent)',
+                borderColor: msg.isRead ? 'var(--border-subtle)' : '#2457D6',
                 backgroundColor: 'var(--bg-elevated)',
               }}
             >
@@ -1086,13 +1582,7 @@ export function MessagesInbox({ backendConnected }) {
                       {msg.subject}
                     </span>
                     {!msg.isRead && (
-                      <span
-                        className="rounded-full px-2 py-0.5 font-mono text-[10px]"
-                        style={{
-                          background: 'color-mix(in srgb, var(--accent) 18%, transparent)',
-                          color: 'var(--accent-secondary)',
-                        }}
-                      >
+                      <span className="border border-[#17191C] bg-[#D8EF9B] px-2 py-0.5 font-mono text-[10px] font-bold text-[#17191C]">
                         New
                       </span>
                     )}
@@ -1106,7 +1596,7 @@ export function MessagesInbox({ backendConnected }) {
                   <button
                     type="button"
                     onClick={() => toggleRead(msg)}
-                    className="rounded-lg border p-1.5 text-xs hover:bg-white/[0.05]"
+                    className="border p-1.5 text-xs hover:bg-white"
                     style={{ borderColor: 'var(--border-subtle)' }}
                     title={msg.isRead ? 'Mark unread' : 'Mark read'}
                   >
@@ -1115,7 +1605,7 @@ export function MessagesInbox({ backendConnected }) {
                   <button
                     type="button"
                     onClick={() => remove(msg.id)}
-                    className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-1.5 text-rose-400 hover:bg-rose-500/20"
+                    className="border border-rose-600/40 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-600 hover:text-white"
                     title="Delete message"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -1170,7 +1660,7 @@ export function WebsiteSettingsEditor({
           return;
         }
         setDraft(parsed);
-        onToast('Backup loaded into editor. Click "Save Changes" to persist to the database.', 'success');
+        onToast('Backup loaded into editor. Click "Save Changes" to persist.', 'success');
       } catch {
         onToast('Failed to parse JSON file.', 'error');
       }
@@ -1194,25 +1684,46 @@ export function WebsiteSettingsEditor({
 
   return (
     <div className="space-y-6">
-      <AdminCard title="Website Settings & Midnight Luxury Theme" subtitle="Customize theme polarity, accent color, and animated background.">
+      <AdminCard title="SEO & Metadata Settings" subtitle="Manage dynamic page title, meta description, and keywords.">
+        <div className="space-y-4">
+          <Field
+            label="SEO Page Title"
+            value={theme.seoTitle}
+            onChange={(v) => updateTheme({ seoTitle: v })}
+          />
+          <TextArea
+            label="SEO Meta Description"
+            rows={2}
+            value={theme.seoDescription}
+            onChange={(v) => updateTheme({ seoDescription: v })}
+          />
+          <Field
+            label="SEO Keywords (comma-separated)"
+            value={theme.seoKeywords}
+            onChange={(v) => updateTheme({ seoKeywords: v })}
+          />
+        </div>
+      </AdminCard>
+
+      <AdminCard title="Studio Theme & Accent Color" subtitle="Light Editorial Studio is active by default.">
         <div className="space-y-6">
           <div>
-            <p className="mb-2 text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-              Theme Mode
+            <p className="mb-2 text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+              Theme Polarity
             </p>
             <div className="flex gap-3">
-              {['dark', 'light'].map((mode) => {
-                const active = theme.mode === mode;
+              {['light', 'dark'].map((mode) => {
+                const active = (theme.mode || 'light') === mode;
                 return (
                   <button
                     key={mode}
                     type="button"
                     onClick={() => updateTheme({ mode })}
-                    className="rounded-xl border px-4 py-2 text-xs font-semibold capitalize"
+                    className="border-[1.5px] px-4 py-2 text-xs font-bold capitalize"
                     style={{
-                      borderColor: active ? 'var(--accent)' : 'var(--border-subtle)',
-                      background: active ? 'color-mix(in srgb, var(--accent) 16%, transparent)' : 'var(--bg-elevated)',
-                      color: active ? 'var(--accent-secondary)' : 'var(--text-secondary)',
+                      borderColor: active ? '#17191C' : 'var(--border-subtle)',
+                      backgroundColor: active ? 'var(--accent-lime)' : 'var(--bg-elevated)',
+                      color: active ? '#17191C' : 'var(--text-secondary)',
                     }}
                   >
                     {mode} Mode
@@ -1223,7 +1734,7 @@ export function WebsiteSettingsEditor({
           </div>
 
           <div>
-            <p className="mb-2 text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+            <p className="mb-2 text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
               Accent Color Presets
             </p>
             <div className="flex flex-wrap gap-2.5">
@@ -1234,14 +1745,14 @@ export function WebsiteSettingsEditor({
                     key={preset.id}
                     type="button"
                     onClick={() => updateTheme({ accentPreset: preset.id, useCustomAccent: false })}
-                    className="inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium"
+                    className="inline-flex items-center gap-2 border px-3 py-2 text-xs font-semibold"
                     style={{
-                      borderColor: active ? preset.accent : 'var(--border-subtle)',
+                      borderColor: active ? '#17191C' : 'var(--border-subtle)',
                       backgroundColor: 'var(--bg-elevated)',
                       color: 'var(--text-primary)',
                     }}
                   >
-                    <span className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: preset.accent }} />
+                    <span className="h-3.5 w-3.5 border border-[#17191C]" style={{ backgroundColor: preset.accent }} />
                     {preset.name}
                     {active && <Check className="h-3.5 w-3.5" style={{ color: preset.accent }} />}
                   </button>
@@ -1251,7 +1762,7 @@ export function WebsiteSettingsEditor({
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
-            <label className="flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
+            <label className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
               <input
                 type="checkbox"
                 checked={Boolean(theme.useCustomAccent)}
@@ -1262,20 +1773,20 @@ export function WebsiteSettingsEditor({
             </label>
             <input
               type="color"
-              value={theme.customAccent || '#2563EB'}
+              value={theme.customAccent || '#2457D6'}
               onChange={(e) => updateTheme({ customAccent: e.target.value, useCustomAccent: true })}
-              className="h-9 w-14 cursor-pointer rounded-lg border bg-transparent p-0.5"
+              className="h-9 w-14 cursor-pointer border bg-transparent p-0.5"
               style={{ borderColor: 'var(--border-subtle)' }}
             />
 
-            <label className="flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--text-primary)' }}>
+            <label className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
               <input
                 type="checkbox"
                 checked={theme.enableAnimatedBg !== false}
                 onChange={(e) => updateTheme({ enableAnimatedBg: e.target.checked })}
                 className="accent-[var(--accent)]"
               />
-              Animated Neural Constellation Background
+              Subtle Ambient Background Shapes
             </label>
           </div>
         </div>
@@ -1286,17 +1797,13 @@ export function WebsiteSettingsEditor({
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-medium hover:bg-white/[0.04]"
-            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            className="inline-flex items-center gap-2 border border-[#17191C] px-4 py-2 text-xs font-semibold hover:bg-[#17191C] hover:text-white"
           >
             <Download className="h-3.5 w-3.5" />
             Export JSON Backup
           </button>
 
-          <label
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-medium hover:bg-white/[0.04]"
-            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
-          >
+          <label className="inline-flex cursor-pointer items-center gap-2 border border-[#17191C] px-4 py-2 text-xs font-semibold hover:bg-[#17191C] hover:text-white">
             <Upload className="h-3.5 w-3.5" />
             Import JSON Backup
             <input type="file" accept=".json,application/json" onChange={handleImport} className="hidden" />
@@ -1305,7 +1812,7 @@ export function WebsiteSettingsEditor({
           <button
             type="button"
             onClick={onResetDefault}
-            className="inline-flex items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+            className="inline-flex items-center gap-2 border border-rose-600/40 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-600 hover:text-white"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset to Default Seed
@@ -1324,13 +1831,13 @@ export function WebsiteSettingsEditor({
               onChange={setNewPass}
             />
             {passMsg && (
-              <p className="text-xs" style={{ color: 'var(--accent-secondary)' }}>
+              <p className="text-xs font-semibold" style={{ color: 'var(--accent)' }}>
                 {passMsg}
               </p>
             )}
             <button
               type="submit"
-              className="inline-flex w-fit items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-white"
+              className="btn-studio-offset inline-flex w-fit items-center gap-2 border border-[#17191C] px-4 py-2 text-xs font-bold text-white"
               style={{ backgroundColor: 'var(--accent)' }}
             >
               <KeyRound className="h-3.5 w-3.5" />

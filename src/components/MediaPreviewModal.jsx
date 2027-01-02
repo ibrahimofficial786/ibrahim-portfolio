@@ -1,9 +1,12 @@
-import { useEffect } from 'react';
-import { Download, ExternalLink, FileText, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ExternalLink, FileText, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { resolveAssetUrl } from '../lib/api.js';
 
 export default function MediaPreviewModal({ item, onClose }) {
+  const [zoomed, setZoomed] = useState(false);
+
   useEffect(() => {
+    setZoomed(false);
     if (!item) return;
     const onKey = (e) => {
       if (e.key === 'Escape') onClose();
@@ -21,28 +24,30 @@ export default function MediaPreviewModal({ item, onClose }) {
     rawUrl.toLowerCase().endsWith('.pdf') ||
     rawUrl.startsWith('data:application/pdf');
 
-  const downloadHref = rawUrl.startsWith('/uploads/') ? `${url}?download=1` : url;
-
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={item.title || 'Media Preview'}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+      aria-label={item.title || 'Certificate Viewer'}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17191C]/80 p-3 backdrop-blur-sm sm:p-6"
       onClick={onClose}
     >
       <div
-        className="surface-card relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl shadow-2xl"
+        className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden border-[1.5px] border-[#17191C] shadow-2xl"
+        style={{ backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)' }}
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Header */}
         <div
-          className="flex items-center justify-between border-b px-5 py-3.5"
+          className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 sm:px-6"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <FileText className="h-4 w-4 shrink-0" style={{ color: 'var(--accent-secondary)' }} />
-            <div className="truncate">
-              <h3 className="truncate font-display text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#17191C] bg-[var(--accent-pale-blue)]">
+              <FileText className="h-4 w-4 text-[#2457D6]" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="truncate font-display text-sm font-bold sm:text-base">
                 {item.title}
               </h3>
               {item.subtitle && (
@@ -54,56 +59,59 @@ export default function MediaPreviewModal({ item, onClose }) {
           </div>
 
           <div className="flex items-center gap-2">
-            {url && (
-              <a
-                href={downloadHref}
-                download={item.fileName || undefined}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-white/[0.05]"
-                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+            {!isPdf && (
+              <button
+                type="button"
+                onClick={() => setZoomed((z) => !z)}
+                className="inline-flex items-center gap-1.5 border border-[#17191C] px-3 py-1.5 text-xs font-semibold hover:bg-[#17191C] hover:text-white"
               >
-                <Download className="h-3.5 w-3.5" />
-                Download
-              </a>
+                {zoomed ? <ZoomOut className="h-3.5 w-3.5" /> : <ZoomIn className="h-3.5 w-3.5" />}
+                {zoomed ? 'Fit View' : 'Zoom'}
+              </button>
             )}
+
             {url && !url.startsWith('data:') && (
               <a
                 href={url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors hover:bg-white/[0.05]"
-                style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                className="inline-flex items-center gap-1.5 border border-[#17191C] bg-[var(--accent-lime)] px-3 py-1.5 text-xs font-bold text-[#17191C] hover:bg-[#17191C] hover:text-white"
               >
+                <span>Open Original</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             )}
+
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close modal"
-              className="rounded-lg border p-1.5 transition-colors hover:bg-white/[0.06]"
-              style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+              aria-label="Close certificate viewer"
+              className="flex h-9 w-9 items-center justify-center border border-[#17191C] hover:bg-[#17191C] hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto bg-black/30 p-4">
+        {/* Viewer Body */}
+        <div className="flex-1 overflow-auto bg-[#F1EFE7] p-3 sm:p-5">
           {isPdf ? (
             <iframe
               src={url}
-              title={item.title || 'PDF Preview'}
-              className="h-[72vh] w-full rounded-xl border bg-white"
-              style={{ borderColor: 'var(--border-subtle)' }}
+              title={item.title || 'Certificate PDF'}
+              className="h-[74vh] w-full border border-[#17191C]/20 bg-white"
             />
           ) : (
-            <img
-              src={url}
-              alt={item.title || 'Preview'}
-              className="mx-auto max-h-[72vh] rounded-xl object-contain"
-            />
+            <div className="flex min-h-[50vh] items-center justify-center">
+              <img
+                src={url}
+                alt={item.title || 'Certificate Preview'}
+                className={`border border-[#17191C]/15 bg-white shadow-lg transition-transform duration-200 ${
+                  zoomed ? 'max-w-none scale-125 cursor-zoom-out' : 'max-h-[75vh] max-w-full object-contain cursor-zoom-in'
+                }`}
+                onClick={() => setZoomed((z) => !z)}
+              />
+            </div>
           )}
         </div>
       </div>
